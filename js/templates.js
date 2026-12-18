@@ -25,7 +25,7 @@ App.templates = {
     try { await App.viewer.load(rec.bytes); } catch (e) { return App.settings.toast('Couldn’t open that template.'); }
     App.name = meta.name + '.pdf'; App.selected = null; App.counter(); App.store.saveSoon();
     App.home.hide(); $('sendPanel').hidden = true; document.body.classList.remove('noscroll');
-    if (App.sign.all().length) document.body.classList.add('tray-sign');
+    if (App.sign.all().length) App.sign.showDock();
     App.settings.toast(`New copy ready from “${meta.name}”.`);
   },
   async remove(id) {
@@ -53,14 +53,14 @@ $('tplSaveBtn').onclick = () => { $('menu').hidden = true; App.templates.saveCur
 $('tplPickClose').onclick = () => $('tplPick').close();
 $('tplPickFile').onclick = () => {
   $('tplPick').close(); if (!App.pdf) $('file').click();
-  document.body.classList.add('tray-sign'); App.settings.toast('Place signature boxes, then tap Send.');
+  App.sign.showDock(); App.settings.toast('Place signature boxes, then tap Send.');
 };
 // "New request": if a document is open, ask whether to close it. Then offer templates, or a file.
 const beginRequest = async () => {
   $('sendPanel').hidden = true; document.body.classList.remove('noscroll');
   if ((await App.templates.list()).length) { $('tplPickFile').textContent = App.pdf ? 'Use the open document' : 'Open a PDF file'; return $('tplPick').showModal(); }
   if (!App.pdf) { $('file').click(); App.settings.toast('Choose the PDF to send. If nothing opens, tap the folder button at the top.'); }
-  document.body.classList.add('tray-sign'); App.settings.toast('Place signature boxes, then tap Send.');
+  App.sign.showDock(); App.settings.toast('Place signature boxes, then tap Send.');
 };
 $('spNew').onclick = () => { if (App.pdf) { $('newReqName').textContent = App.name; $('newReqDlg').showModal(); } else beginRequest(); };
 $('newReqClose').onclick = async () => { $('newReqDlg').close(); await App.closeDoc(); beginRequest(); };

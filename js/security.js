@@ -10,6 +10,7 @@ App.askPassword = wrong => new Promise(ok => {
   $('pwIn').value = ''; dlg.showModal(); $('pwIn').focus();
   $('pwOk').onclick = () => done($('pwIn').value);
   $('pwNo').onclick = () => done(null);
+  $('pwIn').onkeydown = e => { if (e.key === 'Enter') done($('pwIn').value); };
   dlg.oncancel = e => { e.preventDefault(); done(null); };
 });
 
@@ -44,7 +45,17 @@ App.openPdf = bytes => new Promise((ok, no) => {
   };
   $('secApply').onclick = () => {
     if (!check()) return;
-    const sec = { user: $('secUser').value, owner: $('secOwner').value, print: $('secPrint').checked, edit: $('secEdit').checked, copy: $('secCopy').checked };
+    const sec = {
+      user: $('secUser').value,
+      owner: $('secOwner').value,
+      print: $('secPrint').checked,
+      edit: $('secEdit').checked,
+      copy: $('secCopy').checked
+    };
+    if (sec.user && sec.owner && sec.user === sec.owner) {
+      $('secMsg').textContent = 'Use different passwords for opening and permissions.';
+      return;
+    }
     if ((!sec.print || !sec.edit || !sec.copy) && !sec.owner) { $('secMsg').textContent = 'To limit printing, editing or copying, add a permissions password.'; return; }
     App.sec = sec; finish('Applied. It takes effect when you save.');
   };

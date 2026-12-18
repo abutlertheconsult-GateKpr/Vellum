@@ -44,7 +44,9 @@ App.cloud = {
   fromB64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; },
   linkUrl(t) { const u = new URL('sign.html', location.href); u.search = ''; u.hash = ''; u.searchParams.set('t', t); return u.href; },
 
-  async createRequest({ name, signers, boxes, copyAllowed }) {
+  async createRequest({ name, signers, boxes, copyAllowed, expiryDays = 14 }) {
+    if (![7, 14, 30].includes(Number(expiryDays))) throw new Error('Choose a link expiry of 7, 14, or 30 days.');
+    expiryDays = Number(expiryDays);
     const u = await this.requireUser();
     await App.designer.bake();
     const bytes = await App.exporter.make({ flatten: false });
@@ -59,9 +61,9 @@ App.cloud = {
       const tok = this.token();
       const mine = boxes.filter(([, a]) => (a.signer || 1) === s.no).map(([n, a]) => ({ id: a.id, page: n, x: a.x, y: a.y, w: a.w, h: a.h, kind: a.kind }));
       await db.collection('links').doc(tok).set({ ownerUid: u.uid, ownerEmail: u.email, reqId, docName: name, signerNo: s.no, signerName: s.name, signerEmail: s.email,
-        boxes: mine, chunks: parts.length, copyAllowed: !!copyAllowed, used: false, createdAt: ts, expiresAt: firebase.firestore.Timestamp.fromMillis(Date.now() + 14 * 864e5) });
+        boxes: mine, chunks: parts.length, copyAllowed: !!copyAllowed, used: false, createdAt: ts, expiryDays, expiresAt: firebase.firestore.Timestamp.fromMillis(Date.now() + expiryDays * 864e5) });
       await Promise.all(parts.map((p, i) => db.collection('links').doc(tok).collection('chunks').doc(String(i)).set({ i, data: p })));
-      out.push({ ...s, token: tok, url: this.linkUrl(tok), docName: name, ownerEmail: u.email });
+      out.push({ ...s, token: tok, url: this.linkUrl(tok), docName: name, ownerEmail: u.email, expiryDays });
     }
     return out;
   },
@@ -90,7 +92,7 @@ App.cloud = {
   composeEmail(l) {
     this.mail = l; const first = (l.name || '').split(' ')[0] || 'there';
     $('mTo').value = l.email || ''; $('mSubj').value = `Please sign: ${l.docName}`;
-    $('mBody').value = `Hi ${first},\n\nPlease review and sign “${l.docName}”.\n\n[link]\n\nThe link works once and expires in 14 days.\n\nThank you,\n${l.ownerEmail || ''}`;
+    $('mBody').value = `Hi ${first},\n\nPlease review and sign “${l.docName}”.\n\n[link]\n\nThe link works once and expires in ${l.expiryDays || 14} days.\n\nThank you,\n${l.ownerEmail || ''}`;
     $('mMsg').textContent = this.emailReady() ? '' : 'Email isn’t set up yet (see EMAIL-SETUP.md). You can still use your email app.';
     $('mSend').disabled = false; $('mailDlg').showModal();
   },
@@ -108,7 +110,7 @@ App.cloud = {
     const l = this.mail, a = document.createElement('a');
     a.href = `mailto:${$('mTo').value.trim()}?subject=${encodeURIComponent($('mSubj').value)}&body=${encodeURIComponent($('mBody').value.replace('[link]', l.url))}`; a.click();
   },
-  linkInfo(l) { return { name: l.signerName, email: l.signerEmail, url: this.linkUrl(l.token), docName: l.docName, token: l.token, ownerEmail: l.ownerEmail }; },
+  linkInfo(l) { return { name: l.signerName, email: l.signerEmail, url: this.linkUrl(l.token), docName: l.docName, token: l.token, ownerEmail: l.ownerEmail, expiryDays: l.expiryDays || 14 }; },
 
   // The requests list
   async list() {
@@ -130,10 +132,12 @@ App.cloud = {
     $('spBody').innerHTML = (reqs.length ? reqs.map(ls => {
       const nd = ls.filter(l => l.used).length, every = nd === ls.length, wants = ls.filter(l => l.result && l.result.wantsCopy).length, sent = ls.some(l => l.copySentAt);
       const copyLine = !ls[0].copyAllowed ? '' : sent ? 'Signed copies sent ✓' : wants ? `${wants} asked for a signed copy` : 'Signed copies allowed · nobody has asked yet';
+      const date = v => v && typeof v.toDate === 'function' ? v.toDate().toLocaleString() : '—';
       return `<div class="rq" data-req="${ls[0].reqId}"><div class="rqh"><b>${E(ls[0].docName)}</b><span>${nd} of ${ls.length} signed</span></div>
+        <div class="rqs">Sent ${E(date(ls[0].createdAt))} · Expires ${E(date(ls[0].expiresAt))}</div>
         <div class="rqs">${tot(ls, 'signature', 1)}/${tot(ls, 'signature')} signatures · ${tot(ls, 'initials', 1)}/${tot(ls, 'initials')} initials${copyLine ? '<br>' + copyLine : ''}</div>
-        ${ls.map(l => `<div class="rqrow"><span>${E(l.signerName || 'Signer ' + l.signerNo)}</span><em class="${l.used ? 'ok' : ''}">${l.used && l.signedAt ? 'Signed ' + l.signedAt.toDate().toLocaleString() : 'Waiting'}</em>${l.used ? '' : `<button class="pbtn" data-act="copy" data-t="${l.token}">Copy link</button><button class="pbtn" data-act="mail" data-t="${l.token}">Email</button>`}</div>`).join('')}
-        <div class="rqf"><button class="pbtn gold" data-act="open" ${nd ? '' : 'disabled'}>Open${every ? '' : ' (partial)'}</button><button class="pbtn" data-act="dl" ${nd ? '' : 'disabled'}>Download</button>${ls[0].copyAllowed && every && wants && !sent ? '<button class="pbtn gold" data-act="copies">Send signed copies</button>' : ''}<button class="pbtn del" data-act="rm">Delete</button></div></div>`;
+        ${ls.map(l => `<div class="rqrow"><span><b>${E(l.signerName || 'Signer ' + l.signerNo)}</b><small class="rqaudit">Sent ${E(date(l.createdAt))}${l.openedAt ? ' · Opened ' + E(date(l.openedAt)) : ''}</small></span><em class="${l.used ? 'ok' : ''}">${l.used && l.signedAt ? 'Signed ' + E(date(l.signedAt)) : l.openedAt ? 'Opened · waiting' : 'Waiting'}</em>${l.used ? '' : `<button class="pbtn" data-act="copy" data-t="${l.token}">Copy link</button><button class="pbtn" data-act="remind" data-t="${l.token}">Remind</button>`}</div>`).join('')}
+        <div class="rqf"><button class="pbtn gold" data-act="open" ${nd ? '' : 'disabled'}>Open${every ? '' : ' (partial)'}</button><button class="pbtn" data-act="dl" ${nd ? '' : 'disabled'}>Download PDF + record</button>${ls[0].copyAllowed && every && wants && !sent ? '<button class="pbtn gold" data-act="copies">Send signed copies</button>' : ''}<button class="pbtn del" data-act="rm">Delete</button></div></div>`;
     }).join('') : '<p class="spmsg">No requests yet. Tap “New request”.</p>') +
       `<p class="spmsg">Signed in as ${E(this.auth.currentUser.email)} · <button class="linkbtn" id="spOut">Sign out</button></p>`;
   },
@@ -189,11 +193,17 @@ App.cloud = {
     }
     const rec = doc.addPage([612, 792]); let y = 740;
     const line = (t, size = 10, gap = 16) => { rec.drawText(clean(t), { x: 50, y, size, font }); y -= gap; };
+    const date = v => v && typeof v.toDate === 'function' ? v.toDate().toLocaleString() : '—';
+    const complete = ls.every(l => l.used && l.signedAt);
     line('Signing record', 20, 30); line(ls[0].docName, 11, 24);
+    line('Status: ' + (complete ? 'Complete' : 'In progress'), 10, 16);
+    line('Sent: ' + date(ls[0].createdAt), 9, 13);
+    line('Expires: ' + date(ls[0].expiresAt), 9, 18);
     line('Fingerprint of the original file (SHA-256):', 9, 13); line(hash.slice(0, 32), 9, 13); line(hash.slice(32), 9, 24); line('Request ' + ls[0].reqId, 9, 28);
     for (const l of ls) {
       line(`${l.signerName || 'Signer ' + l.signerNo}${l.signerEmail ? ' <' + l.signerEmail + '>' : ''}`, 11, 15);
-      if (l.used) { line('Signed: ' + l.signedAt.toDate().toString(), 9, 13); line('Agreed to use electronic records and signatures.', 9, 13); line('Device: ' + (l.ua || '').slice(0, 80), 8, 22); }
+      if (l.openedAt) line('First opened: ' + date(l.openedAt), 9, 13);
+      if (l.used) { line('Signed: ' + date(l.signedAt), 9, 13); line('Agreed to use electronic records and signatures.', 9, 13); line('Device: ' + (l.ua || '').slice(0, 80), 8, 22); }
       else line('Has not signed yet.', 9, 22);
     }
     return doc.save();
@@ -214,6 +224,7 @@ $('spBody').onclick = async e => {
   const card = b.closest('.rq'), reqId = card && card.dataset.req, ls = reqId && C.reqs[reqId], act = b.dataset.act;
   try {
     if (act === 'copy') { const url = C.linkUrl(b.dataset.t); try { await navigator.clipboard.writeText(url); App.settings.toast('Link copied.'); } catch (x) { prompt('Copy this link:', url); } }
+    else if (act === 'remind') C.composeEmail(C.linkInfo(ls.find(l => l.token === b.dataset.t)));
     else if (act === 'mail') C.composeEmail(C.linkInfo(ls.find(l => l.token === b.dataset.t)));
     else if (act === 'open') { App.settings.toast('Building the signed PDF…'); await C.openInEditor(await C.compose(reqId, ls), ls[0].docName.replace(/\.pdf$/i, '') + '-signed.pdf'); }
     else if (act === 'dl') { App.settings.toast('Building the signed PDF…'); App.settings.offer(await C.compose(reqId, ls), ls[0].docName.replace(/\.pdf$/i, '') + '-signed.pdf'); }
@@ -227,6 +238,6 @@ $('mApp').onclick = () => App.cloud.mailApp();
 $('spNew').onclick = () => {
   $('sendPanel').hidden = true; document.body.classList.remove('noscroll');
   if (!App.pdf) $('file').click();
-  document.body.classList.add('tray-sign');
+  App.sign.showDock();
   App.settings.toast('Place signature boxes, then tap Send.');
 };

@@ -23,7 +23,7 @@
 </main>
 <header id="bar" hidden><span id="left"></span><button id="next">Next</button><button id="finish" class="go" disabled>Finish</button></header>
 <div id="pages" hidden></div>
-<dialog id="copyDlg" class="sp">
+<dialog id="copyDlg" class="sp" data-close-action="copyBack">
   <h2>Signed copy</h2>
   <p class="sp-note" style="margin:0 0 12px">The sender can send everyone a signed copy once all signatures are in.</p>
   <label><input type="checkbox" id="wantCopy" checked> Yes, send me a signed copy</label>
@@ -38,5 +38,6 @@
 <script src="js/sigpad.js"></script>
 <script src="js/lock.js"></script>
 <script src="js/signer.js"></script>
+<script src="js/popups.js"></script>
 </body>
 </html>

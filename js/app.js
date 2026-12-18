@@ -57,8 +57,11 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 // Top-right menu and the Shapes tray.
 const tray = name => {
   const c = 'tray-' + name, was = document.body.classList.contains(c);
-  ['shapes', 'img', 'link', 'field', 'more'].forEach(x => document.body.classList.remove('tray-' + x));
+  const wasSign = document.body.classList.contains('tray-sign');
+  ['shapes', 'img', 'link', 'field', 'more', 'sign'].forEach(x => document.body.classList.remove('tray-' + x));
   document.body.classList.toggle(c, !was);
+  if (name === 'sign' && !was) App.sign.showDock();
+  else if (wasSign) App.sign.hideDock();
 };
 $('shapesTab').onclick = () => tray('shapes');
 $('imgTab').onclick = () => tray('img');
@@ -67,6 +70,13 @@ $('fieldTab').onclick = () => tray('field');
 $('signTab').onclick = () => tray('sign');
 $('moreTab').onclick = () => tray('more');
 $('pagesTab').addEventListener('click', () => document.body.classList.remove('tray-more'));
+document.querySelectorAll('[data-close-tray]').forEach(b => b.onclick = () => {
+  const name = b.dataset.closeTray;
+  document.body.classList.remove('tray-' + name);
+  if (name === 'sign' && window.vellumResetSignDockPosition) window.vellumResetSignDockPosition();
+});
+$('menuClose').onclick = () => { $('menu').hidden = true; };
+$('fontbarClose').onclick = $('ctxClose').onclick = () => { App.tools.select(null); App.setTool('select'); };
 App.newBlank = async () => {
   const doc = await PDFLib.PDFDocument.create(); doc.addPage([612, 792]);
   Object.assign(App, { name: 'Untitled.pdf', annots: {}, fields: {}, selected: null });
@@ -78,6 +88,151 @@ $('newBlank').onclick = () => App.newBlank();
 $('newBlankBtn').onclick = () => { $('menu').hidden = true; App.newBlank(); };
 $('moreBtn').onclick = e => { e.stopPropagation(); $('menu').hidden = !$('menu').hidden; };
 document.addEventListener('click', e => { if (!e.target.closest('#menu')) $('menu').hidden = true; });
+const updatePopupSafeArea = () => {
+  const top = $('top').getBoundingClientRect().height;
+  const bottom = $('dock').getBoundingClientRect().height;
+  document.documentElement.style.setProperty('--popup-top', Math.ceil(top + 8) + 'px');
+  document.documentElement.style.setProperty('--popup-bottom', Math.ceil(bottom + 8) + 'px');
+};
+updatePopupSafeArea();
+addEventListener('resize', updatePopupSafeArea);
+
+// Move and snap the Fill & Sign dock to a side or the bottom.
+(() => {
+  const float = $('float'), handle = $('traySignDrag'), layoutButton = $('signLayout');
+  const key = 'vellum-sign-dock-v3';
+  const body = document.body;
+  let drag = null, saved = null;
+  try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+
+  const enabled = () => body.classList.contains('tray-sign');
+  const currentEdge = () => ['left', 'right', 'bottom'].find(edge => body.classList.contains('sign-dock-' + edge)) || 'right';
+  const setLayout = layout => {
+    body.classList.remove('sign-layout-horizontal', 'sign-layout-vertical');
+    body.classList.add('sign-layout-' + layout);
+    const next = layout === 'horizontal' ? 'vertical' : 'horizontal';
+    layoutButton.setAttribute('aria-label', 'Switch to ' + next + ' layout');
+    layoutButton.title = 'Switch to ' + next + ' layout';
+    $('signLayoutLabel').textContent = next;
+  };
+  const clearInlinePosition = () => {
+    float.style.left = '';
+    float.style.top = '';
+    float.style.right = 'auto';
+    float.style.bottom = 'auto';
+  };
+  const resetPosition = () => {
+    float.style.left = '';
+    float.style.top = '';
+    float.style.right = '';
+    float.style.bottom = '';
+  };
+  const edgeClass = edge => {
+    body.classList.remove('sign-dock-left', 'sign-dock-right', 'sign-dock-bottom');
+    body.classList.add('sign-dock-' + edge);
+  };
+  const bounds = () => {
+    const r = float.getBoundingClientRect();
+    const header = $('top').getBoundingClientRect().height + 8;
+    const dock = $('dock').getBoundingClientRect().height + 8;
+    return {
+      r,
+      minY: header,
+      maxY: Math.max(header, innerHeight - dock - r.height),
+      maxX: Math.max(8, innerWidth - r.width - 8)
+    };
+  };
+  const place = (edge, ratio, initial, layout) => {
+    edgeClass(edge);
+    setLayout(layout || 'vertical');
+    clearInlinePosition();
+    const b = bounds();
+    const x = edge === 'left' ? 8 :
+      edge === 'right' ? innerWidth - b.r.width - 8 :
+        Math.min(b.maxX, Math.max(8, ratio * b.maxX));
+    const y = edge === 'bottom' ? b.maxY :
+      initial ? b.minY + (b.maxY - b.minY) / 2 :
+        b.minY + ratio * (b.maxY - b.minY);
+    float.style.left = Math.max(8, x) + 'px';
+    float.style.top = y + 'px';
+    return { x: Math.max(8, x), y };
+  };
+  const save = (edge, x, y) => {
+    const b = bounds();
+    const ratio = edge === 'bottom'
+      ? (b.maxX ? Math.max(0, Math.min(1, x / b.maxX)) : .5)
+      : (b.maxY > b.minY ? Math.max(0, Math.min(1, (y - b.minY) / (b.maxY - b.minY))) : .5);
+    saved = { edge, ratio, layout: body.classList.contains('sign-layout-horizontal') ? 'horizontal' : 'vertical' };
+    try { localStorage.setItem(key, JSON.stringify(saved)); } catch (e) {}
+  };
+  const restore = () => {
+    if (!enabled()) return;
+    const edge = ['left', 'right', 'bottom'].includes(saved && saved.edge) ? saved.edge : 'bottom';
+    const layout = ['horizontal', 'vertical'].includes(saved && saved.layout)
+      ? saved.layout : 'vertical';
+    const ratio = Number.isFinite(saved && saved.ratio) ? saved.ratio : 1;
+    place(edge, ratio, !saved, layout);
+  };
+  const clamp = () => {
+    if (enabled()) restore();
+  };
+  const snap = e => {
+    const dx = e.clientX, dy = e.clientY;
+    const distances = [
+      { edge: 'left', distance: dx },
+      { edge: 'right', distance: innerWidth - dx },
+      { edge: 'bottom', distance: innerHeight - dy }
+    ];
+    distances.sort((a, b) => a.distance - b.distance);
+    const edge = distances[0].edge;
+    edgeClass(edge);
+    clearInlinePosition();
+    const b = bounds();
+    const x = edge === 'left' ? 8 :
+      edge === 'right' ? innerWidth - b.r.width - 8 :
+        Math.max(8, Math.min(b.maxX, dx - drag.dx));
+    const y = edge === 'bottom' ? b.maxY :
+      Math.max(b.minY, Math.min(b.maxY, dy - drag.dy));
+    float.style.left = x + 'px';
+    float.style.top = y + 'px';
+    save(edge, x, y);
+  };
+  layoutButton.onclick = () => {
+    if (!enabled()) return;
+    const edge = currentEdge(), next = body.classList.contains('sign-layout-horizontal') ? 'vertical' : 'horizontal';
+    const ratio = Number.isFinite(saved && saved.ratio) ? saved.ratio : .5;
+    const position = place(edge, ratio, false, next);
+    save(edge, position.x, position.y);
+  };
+
+  handle.onpointerdown = e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    const r = float.getBoundingClientRect();
+    drag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top };
+    float.style.left = r.left + 'px';
+    float.style.top = r.top + 'px';
+    handle.setPointerCapture(e.pointerId);
+  };
+  handle.onpointermove = e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    e.preventDefault();
+    const b = bounds();
+    const left = Math.max(8, Math.min(b.maxX, e.clientX - drag.dx));
+    const top = Math.max(b.minY, Math.min(b.maxY, e.clientY - drag.dy));
+    float.style.left = left + 'px';
+    float.style.top = top + 'px';
+  };
+  handle.onpointerup = e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    snap(e);
+    drag = null;
+  };
+  handle.onpointercancel = () => { drag = null; };
+  addEventListener('resize', clamp);
+  window.vellumRestoreSignDock = restore;
+  window.vellumResetSignDockPosition = resetPosition;
+})();
 
 // Close the current document so you can open the right one.
 const emptyEl = $('empty');

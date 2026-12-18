@@ -24,6 +24,11 @@ service cloud.firestore {
       allow update: if (request.auth != null && resource.data.ownerUid == request.auth.uid)
         || (resource.data.used == false
             && resource.data.expiresAt > request.time
+            && !('openedAt' in resource.data)
+            && request.resource.data.openedAt == request.time
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['openedAt']))
+        || (resource.data.used == false
+            && resource.data.expiresAt > request.time
             && request.resource.data.used == true
             && request.resource.data.signedAt == request.time
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'result', 'signedAt', 'ua']));

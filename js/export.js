@@ -73,8 +73,11 @@ App.exporter = {
     App.clean(doc); // drop any old lock first
     if (App.sec.user || App.sec.owner) { // password protection
       const p = App.sec;
+      const ownerPassword = p.owner || (typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''));
       doc.encrypt({
-        userPassword: p.user || '', ownerPassword: p.owner || crypto.randomUUID(),
+        userPassword: p.user || '', ownerPassword,
         permissions: { printing: p.print ? 'highResolution' : false, modifying: p.edit, annotating: p.edit, fillingForms: p.edit, documentAssembly: p.edit, copying: p.copy, contentAccessibility: true }
       });
     }

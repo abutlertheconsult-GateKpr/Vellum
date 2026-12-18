@@ -5,6 +5,27 @@ App.sign = {
   signerColors: ['#d4b483', '#7cc4ff', '#9be38f', '#f29ec7'],
 
   all() { return Object.entries(App.annots).flatMap(([n, l]) => l.filter(a => a.type === 'sig').map(a => [+n, a])); },
+  moveInlineTools(docked) {
+    const context = $('ctx'), fontbar = $('fontbar');
+    const target = $(docked ? 'signContextSegment' : 'float');
+    if (docked) {
+      target.appendChild(context);
+      target.appendChild(fontbar);
+    } else {
+      target.appendChild(fontbar);
+      target.appendChild(context);
+    }
+  },
+  showDock() {
+    document.body.classList.add('tray-sign');
+    this.moveInlineTools(true);
+    if (window.vellumRestoreSignDock) window.vellumRestoreSignDock();
+  },
+  hideDock() {
+    document.body.classList.remove('tray-sign');
+    this.moveInlineTools(false);
+    if (window.vellumResetSignDockPosition) window.vellumResetSignDockPosition();
+  },
 
   count() { // "3 signatures · 2 initials to complete"
     const el = $('sigCount'); if (!el) return;
@@ -63,9 +84,14 @@ App.sign = {
     const boxes = this.all().filter(([, a]) => !a.img);
     if (!boxes.length) return App.settings.toast('Add signature or initial boxes first.');
     const nos = [...new Set(boxes.map(([, a]) => a.signer || 1))].sort();
-    $('sendRows').innerHTML = nos.map(no => `<div class="srow"><b style="color:${this.signerColors[no - 1]}">Signer ${no}</b>
-      <input type="text" data-no="${no}" data-f="name" placeholder="Name" autocomplete="off"><input type="email" data-no="${no}" data-f="email" placeholder="Email (optional)" autocomplete="off"></div>`).join('');
-    $('sendOut').innerHTML = ''; $('sendMsg').textContent = ''; $('sendCopyOk').checked = false; $('sendCopyRow').hidden = false; $('sendGo').hidden = false; $('sendGo').disabled = false;
+    $('sendRows').innerHTML = nos.map(no => `<section class="signer-card">
+      <div class="signer-heading"><span class="signer-dot" style="background:${this.signerColors[no - 1]}"></span><b>Signer ${no}</b></div>
+      <div class="signer-fields">
+        <label>Name<input type="text" data-no="${no}" data-f="name" placeholder="Full name" autocomplete="off"></label>
+        <label>Email <span>(optional)</span><input type="email" data-no="${no}" data-f="email" placeholder="name@example.com" autocomplete="off"></label>
+      </div>
+    </section>`).join('');
+    $('sendOut').innerHTML = ''; $('sendMsg').textContent = ''; $('sendCopyOk').checked = false; $('sendExpiry').value = '14'; $('sendCopyRow').hidden = false; $('sendGo').hidden = false; $('sendGo').disabled = false;
     $('sendDlg').showModal();
   },
   async go() {
@@ -73,8 +99,8 @@ App.sign = {
     const signers = nos.map(no => ({ no, name: document.querySelector(`[data-no="${no}"][data-f=name]`).value.trim() || 'Signer ' + no, email: document.querySelector(`[data-no="${no}"][data-f=email]`).value.trim() }));
     $('sendGo').disabled = true; $('sendMsg').textContent = 'Creating links…';
     try {
-      const links = await App.cloud.createRequest({ name: App.name, signers, boxes: this.all().filter(([, a]) => !a.img), copyAllowed: $('sendCopyOk').checked });
-      $('sendMsg').textContent = 'Links work once and expire in 14 days.'; $('sendGo').hidden = true; $('sendCopyRow').hidden = true;
+      const links = await App.cloud.createRequest({ name: App.name, signers, boxes: this.all().filter(([, a]) => !a.img), copyAllowed: $('sendCopyOk').checked, expiryDays: +$('sendExpiry').value });
+      $('sendMsg').textContent = `Links work once and expire in ${links[0].expiryDays} days.`; $('sendGo').hidden = true; $('sendCopyRow').hidden = true;
       $('sendOut').innerHTML = links.map((l, i) => `<div class="lrow"><span>${App.cloud.esc(l.name)}</span><div>
         <button class="pbtn" data-i="${i}" data-a="copy">Copy</button>${navigator.share ? `<button class="pbtn" data-i="${i}" data-a="share">Share</button>` : ''}<button class="pbtn" data-i="${i}" data-a="mail">Email</button></div></div>`).join('');
       this.links = links;
@@ -83,7 +109,9 @@ App.sign = {
 };
 $('sigFind').onclick = () => App.sign.detect();
 $('sigSend').onclick = () => App.sign.send();
-$('signClose').onclick = () => document.body.classList.remove('tray-sign');
+$('signClose').onclick = () => {
+  App.sign.hideDock();
+};
 $('sendGo').onclick = () => App.sign.go();
 $('sendClose').onclick = () => $('sendDlg').close();
 $('sendOut').onclick = async e => {
@@ -94,7 +122,10 @@ $('sendOut').onclick = async e => {
   else App.cloud.composeEmail(l);
 };
 $('sigSigner').onchange = e => {
+  const v = +e.target.value;
+  App.sign.currentSigner = v;
   if (!App.selected) return;
-  const a = App.tools.find(App.selected.n, App.selected.id), v = +e.target.value;
-  a.signer = v; App.sign.currentSigner = v; App.sign.refresh();
+  const a = App.tools.find(App.selected.n, App.selected.id);
+  if (!a || a.type !== 'sig') return;
+  a.signer = v; App.sign.refresh();
 };

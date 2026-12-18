@@ -11,6 +11,17 @@
   catch (e) { return say('Can’t open this link', 'Check your connection and try again.'); }
   if (L.used) return say('Already signed', 'This document has been signed. Thank you. You can close this page.');
   if (L.expiresAt.toMillis() < Date.now()) return say('This link has expired', 'Ask the sender for a new one.');
+  if (!L.openedAt) {
+    try { await ref.update({ openedAt: firebase.firestore.FieldValue.serverTimestamp() }); }
+    catch (e) {
+      try {
+        const latest = await ref.get();
+        if (!latest.exists || !latest.data().openedAt) return say('Couldn’t record this visit', 'Check your connection and reopen the signing link.');
+        L = latest.data();
+      } catch (readError) { return say('Couldn’t record this visit', 'Check your connection and reopen the signing link.'); }
+    }
+  }
+  if (L.used) return say('Already signed', 'This document has been signed. Thank you. You can close this page.');
 
   const need = L.boxes.filter(b => b.kind !== 'date').length;
   $('hello').textContent = `Hi ${L.signerName}, ${L.ownerEmail || 'someone'} asked you to sign “${L.docName}”. There ${need === 1 ? 'is 1 place' : 'are ' + need + ' places'} to sign.`;

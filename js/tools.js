@@ -106,7 +106,10 @@ App.tools = {
     document.body.classList.toggle('has-sig', !!id && this.find(n, id).type === 'sig');
     document.body.classList.toggle('has-dup', !!id && ['text', 'note', 'rect', 'ellipse', 'arrow', 'highlight', 'image', 'field'].includes(this.find(n, id).type));
     document.body.classList.toggle('has-write', !!id && ['text', 'note'].includes(this.find(n, id).type));  
-    if (id && this.find(n, id).type === 'sig') $('sigSigner').value = this.find(n, id).signer || 1;
+    if (id && this.find(n, id).type === 'sig') {
+      App.sign.currentSigner = this.find(n, id).signer || 1;
+      $('sigSigner').value = App.sign.currentSigner;
+    }
     App.textPaint && App.textPaint();
     Object.keys(this.layers).forEach(k => this.draw(+k));
   },

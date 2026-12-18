@@ -1,7 +1,9 @@
 /* The "adopt your signature" box, shared by the editor and the signing page. */
 dialog.sp{width:min(94vw,520px);padding:22px;border:1px solid rgba(255,255,255,.1);border-radius:24px;color:#f3efe8;background:rgba(23,21,19,.97);box-shadow:0 30px 80px rgba(0,0,0,.6);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
 dialog.sp::backdrop{background:rgba(5,5,6,.65)}
-.sp h2{margin:0 0 12px;font:300 24px ui-serif,Georgia,serif}
+.sp h2{margin:0 0 12px;padding-right:44px;font:300 24px ui-serif,Georgia,serif}
+.sp .popup-x{position:sticky;top:0;z-index:6;float:right;margin:-10px -10px 0 0;margin-bottom:-40px;display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid rgba(255,255,255,.14);border-radius:0;color:#f3efe8;background:rgba(255,255,255,.09);font:24px/1 system-ui,sans-serif;cursor:pointer}
+.sp .popup-x:hover{background:rgba(255,255,255,.17)}
 .sp-tabs{display:flex;gap:6px;margin-bottom:12px}
 .sp button{font:inherit;color:inherit;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);cursor:pointer}
 .sp button.on{color:#d4b483;background:rgba(212,180,131,.16);border-color:rgba(212,180,131,.6)}

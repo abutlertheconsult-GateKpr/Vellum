@@ -59,6 +59,7 @@ window.SigPad = (() => {
     q('.sp-name').oninput = refresh;
     q('.sp-fonts').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { fi = +b.dataset.i; refresh(); } };
     q('.sp-cancel').onclick = () => { dlg.close(); done(null); };
+    if (window.vellumAddPopupClose) window.vellumAddPopupClose(dlg, () => q('.sp-cancel').click());
     dlg.oncancel = e => { e.preventDefault(); dlg.close(); done(null); };
     q('.sp-ok').onclick = () => {
       const img = mode === 'draw' ? trim(cv) : typed(nameVal(), fi);

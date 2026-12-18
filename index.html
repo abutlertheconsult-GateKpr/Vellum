@@ -17,6 +17,7 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
   <symbol id="i-select" viewBox="0 0 24 24"><path d="M5 3l14 7-6 2-2 6z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></symbol>
   <symbol id="i-fill" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6"/></symbol>
   <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/></symbol>
@@ -54,6 +55,7 @@
 <header id="top">
   <button class="ib" id="homeTop" title="Home" aria-label="Home"><svg class="ic"><use href="#i-home"/></svg></button>
   <button class="ib" id="open" title="Open a PDF" aria-label="Open a PDF"><svg class="ic"><use href="#i-open"/></svg></button>
+  <button class="ib" id="searchBtn" title="Find in PDF" aria-label="Find in PDF"><svg class="ic"><use href="#i-search"/></svg></button>
   <input type="file" id="file" accept="application/pdf" hidden>
   <span id="docname">Vellum</span>
   <span id="sigCount" hidden></span>
@@ -64,12 +66,15 @@
 </header>
 
 <div id="menu" hidden>
+  <div class="popup-menu-head"><strong>More</strong><button class="popup-x" id="menuClose" aria-label="Close More menu"><svg class="ic"><use href="#i-close"/></svg></button></div>
   <div class="zrow">
     <button class="ib" id="zout" aria-label="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button>
     <span id="zoom">100%</span>
     <button class="ib" id="zin" aria-label="Zoom in"><svg class="ic"><use href="#i-plus"/></svg></button>
   </div>
+  <button class="item" id="searchMenu"><svg class="ic"><use href="#i-search"/></svg>Find in PDF</button>
   <button class="item" id="newBlankBtn"><svg class="ic"><use href="#i-pages"/></svg>New blank PDF</button>
+  <button class="item" id="librarySaveBtn"><svg class="ic"><use href="#i-save"/></svg>Save to library</button>
   <button class="item" id="tplSaveBtn"><svg class="ic"><use href="#i-pages"/></svg>Save as template</button>
   <button class="item" id="homeBtn"><svg class="ic"><use href="#i-btn"/></svg>Home</button>
   <button class="item" id="secBtn"><svg class="ic"><use href="#i-lock"/></svg>Password</button>
@@ -83,11 +88,13 @@
 
 <div id="float">
   <div id="tray">
-    <button class="ib" data-tool="rect" title="Box" aria-label="Box"><svg class="ic"><use href="#i-rect"/></svg></button>
-    <button class="ib" data-tool="ellipse" title="Oval" aria-label="Oval"><svg class="ic"><use href="#i-oval"/></svg></button>
-    <button class="ib" data-tool="arrow" title="Arrow" aria-label="Arrow"><svg class="ic"><use href="#i-arrow"/></svg></button>
+    <button class="ib popup-x tray-close" data-close-tray="shapes" aria-label="Close Shapes menu"><svg class="ic"><use href="#i-close"/></svg></button>
+    <button class="ib" data-tool="rect" title="Box" aria-label="Box"><svg class="ic"><use href="#i-rect"/></svg><span>Box</span></button>
+    <button class="ib" data-tool="ellipse" title="Oval" aria-label="Oval"><svg class="ic"><use href="#i-oval"/></svg><span>Oval</span></button>
+    <button class="ib" data-tool="arrow" title="Arrow" aria-label="Arrow"><svg class="ic"><use href="#i-arrow"/></svg><span>Arrow</span></button>
   </div>
   <div class="trayx" id="trayMore">
+    <button class="popup-x tray-close" data-close-tray="more" aria-label="Close More tools"><svg class="ic"><use href="#i-close"/></svg></button>
     <button class="tb" data-tool="note"><svg class="ic"><use href="#i-note"/></svg>Note</button>
     <button class="tb" id="shapesTab"><svg class="ic"><use href="#i-shapes"/></svg>Shapes</button>
     <button class="tb" id="imgTab"><svg class="ic"><use href="#i-photo"/></svg>Image</button>
@@ -96,11 +103,13 @@
     <button class="tb" id="pagesTab"><svg class="ic"><use href="#i-pages"/></svg>Pages</button>
   </div>
   <div class="trayx" id="trayImg">
+    <button class="popup-x tray-close" data-close-tray="img" aria-label="Close Image tools"><svg class="ic"><use href="#i-close"/></svg></button>
     <button class="tb" id="imgPick"><svg class="ic"><use href="#i-photo"/></svg>Photo</button>
     <button class="tb" id="imgPaste"><svg class="ic"><use href="#i-paste"/></svg>Paste</button>
     <button class="tb" id="imgCap"><svg class="ic"><use href="#i-screen"/></svg>Capture screen</button>
   </div>
   <div class="trayx" id="trayField">
+    <button class="popup-x tray-close" data-close-tray="field" aria-label="Close Form field tools"><svg class="ic"><use href="#i-close"/></svg></button>
     <button class="tb" data-tool="f-text"><svg class="ic"><use href="#i-field"/></svg>Text box</button>
     <button class="tb" data-tool="f-check"><svg class="ic"><use href="#i-fill"/></svg>Tick box</button>
     <button class="tb" data-tool="f-date"><svg class="ic"><use href="#i-cal"/></svg>Date field</button>    
@@ -108,14 +117,20 @@
     <button class="tb" data-tool="f-radio"><svg class="ic"><use href="#i-radio"/></svg>Choose-one</button>
   </div>
   <div class="trayx" id="traySign">
-    <button class="tb" data-tool="sig-signature"><svg class="ic"><use href="#i-sign"/></svg>Signature</button>
-    <button class="tb" data-tool="sig-initials"><svg class="ic"><use href="#i-text"/></svg>Initials</button>
-    <button class="tb" data-tool="sig-date"><svg class="ic"><use href="#i-cal"/></svg>Date</button>
-    <button class="tb" id="sigFind"><svg class="ic"><use href="#i-select"/></svg>Find signature lines</button>
-    <button class="tb" id="sigSend"><svg class="ic"><use href="#i-save"/></svg>Send…</button>
-        <button class="tb" id="signClose" aria-label="Hide this bar"><svg class="ic"><use href="#i-close"/></svg></button>
+    <button class="tb popup-x" id="signClose" aria-label="Close Fill &amp; Sign bar" title="Close"><svg class="ic"><use href="#i-close"/></svg></button>
+    <div id="signContextSegment" class="sign-context-segment"></div>
+    <button class="tb" data-tool="sig-signature" aria-label="Signature"><svg class="ic"><use href="#i-sign"/></svg><span>Sign</span></button>
+    <button class="tb" data-tool="sig-initials" aria-label="Initials"><svg class="ic"><use href="#i-text"/></svg><span>Initials</span></button>
+    <button class="tb" data-tool="sig-date" aria-label="Date"><svg class="ic"><use href="#i-cal"/></svg><span>Date</span></button>
+    <button class="tb" id="sigFind" aria-label="Find signature lines"><svg class="ic"><use href="#i-select"/></svg><span>Find</span></button>
+    <button class="tb" id="sigSend" aria-label="Send for signatures"><svg class="ic"><use href="#i-save"/></svg><span>Send</span></button>
+    <div class="tray-sign-actions">
+      <button class="tb" id="signLayout" aria-label="Switch to horizontal layout" title="Switch toolbar layout"><svg class="ic"><use href="#i-set"/></svg><span id="signLayoutLabel">Horizontal</span></button>
+      <button class="tb tray-drag" id="traySignDrag" aria-label="Move Fill &amp; Sign bar" title="Drag to move"><svg class="ic"><use href="#i-more"/></svg><span>Move</span></button>
+    </div>
   </div>
   <div class="trayx" id="trayLink">
+    <button class="popup-x tray-close" data-close-tray="link" aria-label="Close Link tools"><svg class="ic"><use href="#i-close"/></svg></button>
     <button class="tb" data-tool="link"><svg class="ic"><use href="#i-link"/></svg>Link area</button>
     <button class="tb" data-tool="iconbtn"><svg class="ic"><use href="#i-btn"/></svg>Icon button</button>
   </div>
@@ -125,14 +140,16 @@
     <button class="ib" id="italBtn" aria-label="Italic"><i>I</i></button>
     <button class="ib" id="sizeDn" aria-label="Smaller text">A−</button>
     <button class="ib" id="sizeUp" aria-label="Bigger text">A+</button>
+    <button class="ib popup-x" id="fontbarClose" aria-label="Close text tools"><svg class="ic"><use href="#i-close"/></svg></button>
   </div>
   <div id="ctx">
     <label class="ib" title="Colour"><input type="color" id="color" value="#d92d20"></label>
-    <select id="sigSigner" aria-label="Who signs this"><option value="1">Signer 1</option><option value="2">Signer 2</option><option value="3">Signer 3</option><option value="4">Signer 4</option></select>
+    <div id="signerAssign" class="signer-assign"><span>Assign</span><select id="sigSigner" aria-label="Assign selected and new boxes to a signer" title="Assign selected and new boxes to a signer"><option value="1">S1</option><option value="2">S2</option><option value="3">S3</option><option value="4">S4</option></select></div>
     <button class="ib" id="editLink" aria-label="Edit link"><svg class="ic"><use href="#i-link"/></svg></button>
     <button class="ib" id="editTextBtn" title="Edit text" aria-label="Edit text"><svg class="ic"><use href="#i-text"/></svg></button>
     <button class="ib" id="dupBtn" title="Duplicate" aria-label="Duplicate"><svg class="ic"><use href="#i-copy"/></svg></button>    
     <button class="ib" id="del" title="Delete" aria-label="Delete"><svg class="ic"><use href="#i-trash"/></svg></button>
+    <button class="ib popup-x" id="ctxClose" aria-label="Close selection tools"><svg class="ic"><use href="#i-close"/></svg></button>
   </div>
 </div>
 
@@ -141,13 +158,13 @@
   <button class="tab" data-tool="fill"><svg class="ic"><use href="#i-fill"/></svg>Fill</button>
   <button class="tab" data-tool="text"><svg class="ic"><use href="#i-text"/></svg>Text</button>
   <button class="tab" data-tool="highlight"><svg class="ic"><use href="#i-hi"/></svg>Highlight</button>
-  <button class="tab" id="signTab"><svg class="ic"><use href="#i-sign"/></svg>Sign</button>
+  <button class="tab" id="signTab"><svg class="ic"><use href="#i-sign"/></svg>Fill &amp; Sign</button>
   <button class="tab" id="moreTab"><svg class="ic"><use href="#i-more"/></svg>More</button>
   <button class="tab" id="save"><svg class="ic"><use href="#i-save"/></svg>Save</button>
 </nav>
 <div id="toast" hidden></div>
 
-<dialog id="settings" class="dlg">
+<dialog id="settings" class="dlg" data-close-action="closeSettings">
   <h2>Settings</h2>
   <section>
     <h3>Save location</h3>
@@ -174,7 +191,7 @@
 <input type="file" id="imgFile" accept="image/*" multiple hidden>
 
 <div id="pagesPanel" hidden>
-  <header><button class="pbtn" id="pgCancel">Cancel</button><strong>Pages</strong><span><button class="pbtn" id="pgAdd">+ Blank page</button> <button class="pbtn gold" id="pgDone">Done</button></span></header>
+  <header><button class="popup-x" id="pgCancel" aria-label="Close Pages"><svg class="ic"><use href="#i-close"/></svg></button><strong>Pages</strong><span><button class="pbtn" id="pgAdd">+ Blank page</button> <button class="pbtn gold" id="pgDone">Done</button></span></header>
   <div id="pgGrid"></div>
 </div>
 
@@ -187,28 +204,34 @@
       <button id="homeSign" class="hcard"><svg class="ic"><use href="#i-sign"/></svg><b>Get signatures</b><span>Send a document to be signed and see who has signed.</span></button>
     </div>
     <div id="homeTpl" hidden><h3>Your templates</h3><div id="tplList"></div></div>
+    <section id="homeLibrary">
+      <h3>Document library</h3>
+      <input id="librarySearch" type="search" placeholder="Search saved documents" aria-label="Search saved documents">
+      <div id="libraryList"></div>
+      <p class="library-note">Saved on this device only. Password-protected documents can’t be added.</p>
+    </section>
   </div>
 </section>
 
 <div id="sendPanel" hidden>
-  <header><button class="pbtn" id="spBack">Home</button><strong>Signature requests</strong><button class="pbtn gold" id="spNew">New request</button></header>
+  <header><button class="pbtn" id="spBack">Home</button><strong>Signature requests</strong><span><button class="pbtn gold" id="spNew">New request</button><button class="popup-x" id="spClose" aria-label="Close signature requests"><svg class="ic"><use href="#i-close"/></svg></button></span></header>
   <div id="spBody"></div>
 </div>
 
-<dialog id="tplDlg" class="dlg">
+<dialog id="tplDlg" class="dlg" data-close-action="tplCancel">
   <h2>Save as template</h2>
   <p class="note">Saves this document with its boxes and marks, ready to reuse. Signatures and typed answers are not kept.</p>
   <input type="text" id="tplName" placeholder="Template name" autocomplete="off">
   <div class="row end"><button id="tplCancel">Cancel</button><button id="tplOk" class="primary">Save template</button></div>
 </dialog>
 
-<dialog id="tplPick" class="dlg">
+<dialog id="tplPick" class="dlg" data-close-action="tplPickClose">
   <h2>Start from</h2>
   <div id="tplPickList"></div>
   <div class="stack"><button id="tplPickFile" class="primary">Open a PDF file</button><button id="tplPickClose">Cancel</button></div>
 </dialog>
 
-<dialog id="mailDlg" class="dlg">
+<dialog id="mailDlg" class="dlg" data-close-action="mCancel">
   <h2>Email the link</h2>
   <input type="email" id="mTo" placeholder="To" autocomplete="off">
   <input type="text" id="mSubj" placeholder="Subject" autocomplete="off">
@@ -217,23 +240,39 @@
   <p id="mMsg" class="note"></p>
   <div class="row end"><button id="mCancel">Cancel</button><button id="mApp">Use my email app</button><button id="mSend" class="primary">Send</button></div>
 </dialog>
+
+<dialog id="searchDlg" class="dlg" data-close-action="searchClose">
+  <h2>Find in PDF</h2>
+  <p class="note">Search document text, and optionally scan pages with on-device OCR.</p>
+  <div class="search-row">
+    <input type="search" id="searchInput" placeholder="Search this document" autocomplete="off">
+    <button id="searchGo" class="primary">Search</button>
+  </div>
+  <label><input type="checkbox" id="searchScans" checked> Include scanned pages (OCR)</label>
+  <p class="note">OCR runs on this device. The first use may need an internet connection to load its engine.</p>
+  <p id="searchStatus" class="note" role="status" aria-live="polite"></p>
+  <div id="searchResults"></div>
+  <div class="row end"><button id="searchClose" class="primary">Done</button></div>
+</dialog>
   
-<dialog id="newReqDlg" class="dlg">
+<dialog id="newReqDlg" class="dlg" data-close-action="newReqCancel">
   <h2>New request</h2>
   <p class="note">“<span id="newReqName"></span>” is open. Close it and start with a new file? Anything you haven’t saved will be lost.</p>
   <div class="stack"><button id="newReqClose" class="primary">Close it and choose a new file</button><button id="newReqKeep">Use this document</button><button id="newReqCancel">Cancel</button></div>
 </dialog>
   
-<dialog id="sendDlg" class="dlg">
+<dialog id="sendDlg" class="dlg" data-close-action="sendClose">
   <h2>Send for signatures</h2>
-  <div id="sendRows"></div>
+  <p class="note">Name each signer and copy or email their individual link.</p>
+  <div id="sendRows" class="send-signers"></div>
+  <div class="expiry-row"><label for="sendExpiry">Link expires</label><select id="sendExpiry"><option value="7">In 7 days</option><option value="14" selected>In 14 days</option><option value="30">In 30 days</option></select></div>
   <label id="sendCopyRow"><input type="checkbox" id="sendCopyOk"> Let signers ask for a signed copy afterwards</label>
   <div id="sendOut"></div>
   <p id="sendMsg" class="note"></p>
   <div class="row end"><button id="sendClose">Close</button><button id="sendGo" class="primary">Create links</button></div>
 </dialog>
 
-<dialog id="authDlg" class="dlg">
+<dialog id="authDlg" class="dlg" data-close-action="auCancel">
   <h2>Sign in</h2>
   <p class="note">Your account keeps your signature requests private.</p>
   <input type="email" id="auEmail" placeholder="Email" autocomplete="username">
@@ -242,7 +281,7 @@
   <div class="row end"><button id="auCancel">Cancel</button><button id="auNew">Create account</button><button id="auIn" class="primary">Sign in</button></div>
 </dialog>
 
-<dialog id="fieldDlg" class="dlg">
+<dialog id="fieldDlg" class="dlg" data-close-action="fCancel">
   <h2 id="fieldTitle">Field</h2>
   <input type="text" id="fName" placeholder="Field name (e.g. Full name)" autocomplete="off">
   <textarea id="fOpts" rows="4" placeholder="One choice per line"></textarea>
@@ -269,29 +308,39 @@
   <div class="row end"><button id="fCancel">Cancel</button><button id="fOk" class="primary">Done</button></div>
 </dialog>
 
-<dialog id="secDlg" class="dlg">
+<dialog id="secDlg" class="dlg" data-close-action="secCancel">
   <h2>Password</h2>
   <p id="secStatus" class="note"></p>
-  <div id="secCurRow"><h3>Current open password</h3><input type="password" id="secCur" autocomplete="off"></div>
-  <h3>Open password</h3>
-  <input type="password" id="secUser" placeholder="Needed to view the file (leave empty for none)" autocomplete="new-password">
-  <h3>Permissions password</h3>
-  <input type="password" id="secOwner" placeholder="Needed to lift the limits below" autocomplete="new-password">
-  <label><input type="checkbox" id="secPrint"> Allow printing</label>
-  <label><input type="checkbox" id="secEdit"> Allow editing</label>
-  <label><input type="checkbox" id="secCopy"> Allow copying text</label>
+  <div id="secCurRow" class="password-current"><label for="secCur">Current open password</label><input type="password" id="secCur" autocomplete="off"></div>
+  <div class="password-grid">
+    <section class="password-card">
+      <h3>Open password</h3>
+      <p>Required before the PDF can be viewed.</p>
+      <input type="password" id="secUser" placeholder="Leave empty for no open password" autocomplete="new-password">
+    </section>
+    <section class="password-card">
+      <h3>Permissions password</h3>
+      <p>Required to remove the limits below.</p>
+      <input type="password" id="secOwner" placeholder="Leave empty for none" autocomplete="new-password">
+    </section>
+  </div>
+  <div class="permission-options">
+    <label><input type="checkbox" id="secPrint"> Allow printing</label>
+    <label><input type="checkbox" id="secEdit"> Allow editing</label>
+    <label><input type="checkbox" id="secCopy"> Allow copying text</label>
+  </div>
   <p id="secMsg" class="note"></p>
   <div class="row end"><button id="secCancel">Cancel</button><button id="secRemove">Remove password</button><button id="secApply" class="primary">Apply</button></div>
 </dialog>
 
-<dialog id="pwDlg" class="dlg">
+<dialog id="pwDlg" class="dlg" data-close-action="pwNo">
   <h2>Password needed</h2>
   <p id="pwMsg" class="note"></p>
   <input type="password" id="pwIn" autocomplete="off">
   <div class="row end"><button id="pwNo">Cancel</button><button id="pwOk" class="primary">Open</button></div>
 </dialog>
 
-<dialog id="linkDlg" class="dlg">
+<dialog id="linkDlg" class="dlg" data-close-action="linkCancel">
   <h2 id="linkTitle">Link</h2>
   <div class="seg"><button id="kUrl" class="on">Web or folder</button><button id="kPage">Page</button></div>
   <input type="text" id="linkUrl" placeholder="https://…  or  C:\Folder  or a cloud folder link" autocomplete="off" autocapitalize="off">
@@ -301,13 +350,13 @@
   <div class="row end"><button id="linkCancel">Cancel</button><button id="linkOk" class="primary">Done</button></div>
 </dialog>
 
-<dialog id="closeDlg" class="dlg">
+<dialog id="closeDlg" class="dlg" data-close-action="closeNo">
   <h2>Close this file?</h2>
   <p class="note">Your marks and typed answers on it will be cleared. Nothing already saved is touched.</p>
   <div class="row end"><button id="closeNo">Keep it</button><button id="closeYes" class="primary">Close it</button></div>
 </dialog>
 
-<dialog id="saveDlg" class="dlg">
+<dialog id="saveDlg" class="dlg" data-close-action="saveCancel">
   <h2>Save</h2>
   <p id="saveName" class="note"></p>
   <div id="formMode">
@@ -325,6 +374,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@cantoo/pdf-lib@2.11.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -338,6 +388,7 @@
 <script src="js/security.js"></script>
 <script src="js/nav.js"></script>
 <script src="js/viewer.js"></script>
+<script src="js/search.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/forms.js"></script>
 <script src="js/export.js"></script>
@@ -349,10 +400,12 @@
 <script src="js/sigpad.js"></script>
 <script src="js/signprep.js"></script>
 <script src="js/cloud.js"></script>
+<script src="js/library.js"></script>
 <script src="js/home.js"></script>
 <script src="js/templates.js"></script>
 <script src="js/backup.js"></script>
 <script src="js/gestures.js"></script>
 <script src="js/app.js"></script>
+<script src="js/popups.js"></script>
 </body>
 </html>
