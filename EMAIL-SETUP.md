@@ -15,4 +15,4 @@ Vellum sends email through EmailJS, which sends from your own Gmail. The free pl
 5. **Security** (EmailJS): add your site's address to the allowed domains, and set a daily limit.
 6. Add three GitHub Secrets: `EMAILJS_PUBLIC_KEY`, `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID` (see SECURITY.md). Then Actions tab, Publish Vellum, **Run workflow**.
 
-In Vellum, **Send** then **Email** opens a message you can edit. Keep the words `[link]` where the link should go. The recipient sees short link text such as `yoursite.github.io/sign/Ab3dE9`, and tapping it opens the real, longer link.
+In Vellum, **Send** then **Email** opens a message you can edit. Keep the words `[link]` where the link should go. The recipient sees short link text such as `yoursite.github.io/sign/Ab3dE9`, and tapping it opens the real, longer link. If you set an optional signing password, **Send** delivers the link and temporary password in two separate emails. The password is not needed to download or open the signed document.

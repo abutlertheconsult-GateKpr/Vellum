@@ -47,7 +47,7 @@ App.cloud = {
   async createRequest({ name, signers, boxes, copyAllowed, expiryDays = 14 }) {
     if (![7, 14, 30].includes(Number(expiryDays))) throw new Error('Choose a link expiry of 7, 14, or 30 days.');
     expiryDays = Number(expiryDays);
-    if (!Array.isArray(signers) || !signers.length || signers.some(s => !CodeLock.valid(s.password))) throw new Error('Every signer needs a password of 4–32 letters or numbers.');
+    if (!Array.isArray(signers) || !signers.length || signers.some(s => s.password && !CodeLock.valid(s.password))) throw new Error('A signer password must be 4–32 letters or numbers.');
     const u = await this.requireUser();
     await App.designer.bake();
     const bytes = await App.exporter.make({ flatten: false });
@@ -60,11 +60,13 @@ App.cloud = {
     const out = [];
     for (const s of signers) {
       const tok = this.token();
-      const secured = await CodeLock.encrypt(bytes, s.password), securedB64 = this.toB64(secured.bytes), linkParts = [];
+      const password = s.password || '', locked = !!password;
+      const secured = locked ? await CodeLock.encrypt(bytes, password) : { bytes, meta: null };
+      const securedB64 = this.toB64(secured.bytes), linkParts = [];
       for (let i = 0; i < securedB64.length; i += this.CHUNK) linkParts.push(securedB64.slice(i, i + this.CHUNK));
       const mine = boxes.filter(([, a]) => (a.signer || 1) === s.no).map(([n, a]) => ({ id: a.id, page: n, x: a.x, y: a.y, w: a.w, h: a.h, kind: a.kind }));
       await db.collection('links').doc(tok).set({ ownerUid: u.uid, ownerEmail: u.email, reqId, docName: name, signerNo: s.no, signerName: s.name, signerEmail: s.email,
-        boxes: mine, chunks: linkParts.length, locked: true, enc: secured.meta, copyAllowed: !!copyAllowed, used: false, createdAt: ts, expiryDays, expiresAt: firebase.firestore.Timestamp.fromMillis(Date.now() + expiryDays * 864e5) });
+        boxes: mine, chunks: linkParts.length, locked, enc: secured.meta, copyAllowed: !!copyAllowed, used: false, createdAt: ts, expiryDays, expiresAt: firebase.firestore.Timestamp.fromMillis(Date.now() + expiryDays * 864e5) });
       await Promise.all(linkParts.map((p, i) => db.collection('links').doc(tok).collection('chunks').doc(String(i)).set({ i, data: p })));
       out.push({ ...s, token: tok, url: this.linkUrl(tok), docName: name, ownerEmail: u.email, expiryDays });
     }
@@ -94,9 +96,10 @@ App.cloud = {
 
   composeEmail(l) {
     this.mail = l; const first = (l.name || '').split(' ')[0] || 'there';
-    $('mTo').value = l.email || ''; $('mSubj').value = `Please sign: ${l.docName}`;
+    this.mailLinkSent = false;
+    $('mTo').value = l.email || ''; $('mTo').readOnly = false; $('mSubj').value = `Please sign: ${l.docName}`;
     $('mBody').value = `Hi ${first},\n\nPlease review and sign “${l.docName}”.\n\n[link]\n\nThe link works once and expires in ${l.expiryDays || 14} days.\n\nThank you,\n${l.ownerEmail || ''}`;
-    $('mMsg').textContent = this.emailReady() ? '' : 'Email isn’t set up yet (see EMAIL-SETUP.md). You can still use your email app.';
+    $('mMsg').textContent = this.emailReady() ? '' : 'Email isn’t set up yet (see EMAIL-SETUP.md). You can still use your email app; protected requests need two separate drafts.';
     $('mSend').disabled = false; $('mailDlg').showModal();
   },
   async sendMail() {
@@ -105,13 +108,34 @@ App.cloud = {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return ($('mMsg').textContent = 'Please enter a valid email address.');
     $('mSend').disabled = true; $('mMsg').textContent = 'Sending…';
     try {
-      await this.emailjs({ to, name: l.name, subject: $('mSubj').value, html: this.mailHtml($('mBody').value, l.url, this.shortLabel('sign', l.token)) });
-      $('mailDlg').close(); App.settings.toast('Email sent.');
-    } catch (e) { $('mSend').disabled = false; $('mMsg').textContent = 'The email service said: ' + e.message; }
+      if (!this.mailLinkSent) {
+        await this.emailjs({ to, name: l.name, subject: $('mSubj').value, html: this.mailHtml($('mBody').value, l.url, this.shortLabel('sign', l.token)) });
+        this.mailLinkSent = true;
+        $('mTo').readOnly = true;
+      }
+      if (l.password) {
+        const first = (l.name || '').split(' ')[0] || 'there';
+        const text = `Hi ${first},\n\nYour temporary signing password for “${l.docName}” is:\n\n${l.password}\n\nIt works only while the signing link is available and expires when the link expires.`;
+        await this.emailjs({ to, name: l.name, subject: `Temporary signing password: ${l.docName}`, html: this.esc(text).replace(/\n/g, '<br>') });
+      }
+      $('mailDlg').close(); App.settings.toast(l.password ? 'Two emails sent.' : 'Email sent.');
+    } catch (e) {
+      $('mSend').disabled = false;
+      $('mMsg').textContent = this.mailLinkSent && l.password
+        ? 'The link email was sent, but the password email failed: ' + e.message + ' Send again to retry the password email.'
+        : 'The email service said: ' + e.message;
+    }
   },
   mailApp() { // plain email in your own email app, with the full link
-    const l = this.mail, a = document.createElement('a');
-    a.href = `mailto:${$('mTo').value.trim()}?subject=${encodeURIComponent($('mSubj').value)}&body=${encodeURIComponent($('mBody').value.replace('[link]', l.url))}`; a.click();
+    const l = this.mail, to = $('mTo').value.trim(), openDraft = (subject, body) => {
+      const a = document.createElement('a');
+      a.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`; a.click();
+    };
+    openDraft($('mSubj').value, $('mBody').value.replace('[link]', l.url));
+    if (l.password) {
+      const first = (l.name || '').split(' ')[0] || 'there';
+      openDraft(`Temporary signing password: ${l.docName}`, `Hi ${first},\n\nYour temporary signing password for “${l.docName}” is:\n\n${l.password}\n\nIt works only while the signing link is available and expires when the link expires.`);
+    }
   },
   linkInfo(l) { return { name: l.signerName, email: l.signerEmail, url: this.linkUrl(l.token), docName: l.docName, token: l.token, ownerEmail: l.ownerEmail, expiryDays: l.expiryDays || 14 }; },
 

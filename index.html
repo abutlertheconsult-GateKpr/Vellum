@@ -257,7 +257,7 @@
   <input type="email" id="mTo" placeholder="To" autocomplete="off">
   <input type="text" id="mSubj" placeholder="Subject" autocomplete="off">
   <textarea id="mBody" rows="9"></textarea>
-  <p class="note">Keep the words [link] in your message. In the email it becomes short text that opens the real link.</p>
+  <p class="note">Keep the words [link] in your message. If the signer has a password, “Send” sends a second email with the password.</p>
   <p id="mMsg" class="note"></p>
   <div class="row end"><button id="mCancel">Cancel</button><button id="mApp">Use my email app</button><button id="mSend" class="primary">Send</button></div>
 </dialog>
@@ -284,7 +284,7 @@
   
 <dialog id="sendDlg" class="dlg" data-close-action="sendClose">
   <h2>Send for signatures</h2>
-  <p class="note">Set a password for each signer. The password is required to open their signing document; share it separately from the link when possible.</p>
+  <p class="note">A password is optional for each signer. If you add one, the signer must enter it to open the document, and emailing the link sends a separate password email. Both stop working when the link expires.</p>
   <div id="sendRows" class="send-signers"></div>
   <div class="expiry-row"><label for="sendExpiry">Link expires</label><select id="sendExpiry"><option value="7">In 7 days</option><option value="14" selected>In 14 days</option><option value="30">In 30 days</option></select></div>
   <label id="sendCopyRow"><input type="checkbox" id="sendCopyOk"> Let signers ask for a signed copy afterwards</label>
