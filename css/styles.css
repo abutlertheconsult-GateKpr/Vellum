@@ -20,6 +20,7 @@ body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--te
 #docname{flex:1;min-width:0;padding:0 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:400 15px var(--serif);letter-spacing:.03em;color:var(--text)}
 #dock{position:fixed;inset:auto 0 0 0;z-index:10;display:flex;justify-content:safe center;gap:2px;overflow-x:auto;scrollbar-width:none;padding:6px 6px calc(6px + env(safe-area-inset-bottom));
   background:rgba(14,14,15,.95);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line)}
+body.no-document #dock{display:none}
 .tab{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;border:0;border-radius:14px;background:none;
   color:var(--mute);font:500 11px system-ui,sans-serif;cursor:pointer;transition:background .2s,color .2s}
 .tab:hover{color:var(--text)}

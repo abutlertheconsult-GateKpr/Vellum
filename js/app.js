@@ -244,6 +244,7 @@ App.closeDoc = async () => {
   if (App.pdf) await App.pdf.destroy();
   Object.assign(App, { pdf: null, bytes: null, annots: {}, fields: {}, selected: null, hasForms: false, name: 'document.pdf' });
   document.body.classList.remove('has-sel', 'has-text');
+  document.body.classList.add('no-document');
   App.resetSec();
   App.history.reset();
   $('pages').innerHTML = ''; $('pages').appendChild(emptyEl);

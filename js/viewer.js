@@ -6,6 +6,7 @@ App.viewer = {
     const doc = await App.openPdf(bytes);
     App.bytes = bytes.slice(0);
     App.pdf = doc;
+    document.body.classList.remove('no-document');
     await App.rules.load();
     const first = await App.pdf.getPage(1);
     const w = first.getViewport({ scale: 1 }).width;
