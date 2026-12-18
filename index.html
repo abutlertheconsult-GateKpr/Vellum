@@ -65,6 +65,11 @@
   <button class="ib" id="moreBtn" title="More" aria-label="More"><svg class="ic"><use href="#i-more"/></svg></button>
 </header>
 
+<div id="update-banner" role="status" aria-live="polite" hidden>
+  <span>A new version is available.</span>
+  <button type="button" id="update-now">Update Now</button>
+</div>
+
 <div id="menu" hidden>
   <div class="popup-menu-head"><strong>More</strong><button class="popup-x" id="menuClose" aria-label="Close More menu"><svg class="ic"><use href="#i-close"/></svg></button></div>
   <div class="zrow">
@@ -204,14 +209,30 @@
       <button id="homeSign" class="hcard"><svg class="ic"><use href="#i-sign"/></svg><b>Get signatures</b><span>Send a document to be signed and see who has signed.</span></button>
     </div>
     <div id="homeTpl" hidden><h3>Your templates</h3><div id="tplList"></div></div>
-    <section id="homeLibrary">
-      <h3>Document library</h3>
-      <input id="librarySearch" type="search" placeholder="Search saved documents" aria-label="Search saved documents">
-      <div id="libraryList"></div>
-      <p class="library-note">Saved on this device only. Password-protected documents can’t be added.</p>
-    </section>
   </div>
 </section>
+
+<dialog id="editDlg" class="dlg edit-picker" data-close-action="editCancel" aria-labelledby="editDlgTitle">
+  <h2 id="editDlgTitle">Edit a PDF</h2>
+  <div class="edit-picker-grid">
+    <section class="edit-choice" aria-labelledby="editExistingHeading">
+      <h3 id="editExistingHeading">Existing document</h3>
+      <p class="note">Choose a PDF saved in your library.</p>
+      <input id="librarySearch" type="search" placeholder="Search saved documents" aria-label="Search saved documents">
+      <div id="libraryList" aria-live="polite"></div>
+      <p class="library-note">Saved on this device only. Password-protected documents can’t be added.</p>
+    </section>
+    <section class="edit-choice" aria-labelledby="editNewHeading">
+      <h3 id="editNewHeading">New document</h3>
+      <p class="note">Open a PDF file or start with a blank page.</p>
+      <div class="edit-new-actions">
+        <button type="button" id="editOpenFile" class="primary">Open a PDF file</button>
+        <button type="button" id="editNewBlank">Create a blank PDF</button>
+      </div>
+    </section>
+  </div>
+  <div class="row end"><button type="button" id="editCancel">Cancel</button></div>
+</dialog>
 
 <div id="sendPanel" hidden>
   <header><button class="pbtn" id="spBack">Home</button><strong>Signature requests</strong><span><button class="pbtn gold" id="spNew">New request</button><button class="popup-x" id="spClose" aria-label="Close signature requests"><svg class="ic"><use href="#i-close"/></svg></button></span></header>
@@ -407,5 +428,6 @@
 <script src="js/gestures.js"></script>
 <script src="js/app.js"></script>
 <script src="js/popups.js"></script>
+<script src="js/update.js"></script>
 </body>
 </html>

@@ -52,7 +52,6 @@ App.store.get('doc').then(async d => {
 });
 
 App.settings.init();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 // Top-right menu and the Shapes tray.
 const tray = name => {

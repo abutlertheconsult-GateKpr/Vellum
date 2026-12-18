@@ -30,6 +30,7 @@ App.library = {
         return;
       }
       App.name = rec.name; App.selected = null; App.counter();
+      if ($('editDlg').open) $('editDlg').close();
       App.store.saveSoon(); App.home.hide(); App.setTool('select');
       $('sendPanel').hidden = true; document.body.classList.remove('noscroll');
     } catch (e) { App.settings.toast('Couldn’t open that saved document: ' + e.message); }
