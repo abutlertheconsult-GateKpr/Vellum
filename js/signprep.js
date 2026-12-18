@@ -89,20 +89,28 @@ App.sign = {
       <div class="signer-fields">
         <label>Name<input type="text" data-no="${no}" data-f="name" placeholder="Full name" autocomplete="off"></label>
         <label>Email <span>(optional)</span><input type="email" data-no="${no}" data-f="email" placeholder="name@example.com" autocomplete="off"></label>
+        <label class="signer-password">Signing password <span>required</span><span class="signer-password-control"><input type="text" data-no="${no}" data-f="password" autocomplete="new-password" autocapitalize="characters" spellcheck="false"><button type="button" class="pbtn" data-generate="${no}">Generate</button></span><small>A password is generated automatically; edit it to choose your own. Use 4–32 letters or numbers; spaces and dashes are ignored. It isn’t stored with the request.</small></label>
       </div>
     </section>`).join('');
+    for (const no of nos) document.querySelector(`[data-no="${no}"][data-f=password]`).value = CodeLock.makeCode();
     $('sendOut').innerHTML = ''; $('sendMsg').textContent = ''; $('sendCopyOk').checked = false; $('sendExpiry').value = '14'; $('sendCopyRow').hidden = false; $('sendGo').hidden = false; $('sendGo').disabled = false;
     $('sendDlg').showModal();
   },
   async go() {
     const nos = [...new Set(this.all().filter(([, a]) => !a.img).map(([, a]) => a.signer || 1))].sort();
-    const signers = nos.map(no => ({ no, name: document.querySelector(`[data-no="${no}"][data-f=name]`).value.trim() || 'Signer ' + no, email: document.querySelector(`[data-no="${no}"][data-f=email]`).value.trim() }));
+    const signers = nos.map(no => ({ no, name: document.querySelector(`[data-no="${no}"][data-f=name]`).value.trim() || 'Signer ' + no, email: document.querySelector(`[data-no="${no}"][data-f=email]`).value.trim(), password: document.querySelector(`[data-no="${no}"][data-f=password]`).value }));
+    const invalid = signers.find(s => !CodeLock.valid(s.password));
+    if (invalid) {
+      $('sendMsg').textContent = `${invalid.name}: enter 4–32 letters or numbers, or generate a password.`;
+      document.querySelector(`[data-no="${invalid.no}"][data-f=password]`).focus();
+      return;
+    }
     $('sendGo').disabled = true; $('sendMsg').textContent = 'Creating links…';
     try {
       const links = await App.cloud.createRequest({ name: App.name, signers, boxes: this.all().filter(([, a]) => !a.img), copyAllowed: $('sendCopyOk').checked, expiryDays: +$('sendExpiry').value });
       $('sendMsg').textContent = `Links work once and expire in ${links[0].expiryDays} days.`; $('sendGo').hidden = true; $('sendCopyRow').hidden = true;
-      $('sendOut').innerHTML = links.map((l, i) => `<div class="lrow"><span>${App.cloud.esc(l.name)}</span><div>
-        <button class="pbtn" data-i="${i}" data-a="copy">Copy</button>${navigator.share ? `<button class="pbtn" data-i="${i}" data-a="share">Share</button>` : ''}<button class="pbtn" data-i="${i}" data-a="mail">Email</button></div></div>`).join('');
+      $('sendOut').innerHTML = links.map((l, i) => `<div class="lrow"><span>${App.cloud.esc(l.name)}<small class="rqaudit">Password: ${App.cloud.esc(l.password)}</small></span><div>
+        <button class="pbtn" data-i="${i}" data-a="copy">Copy link</button><button class="pbtn" data-i="${i}" data-a="copy-password">Copy password</button>${navigator.share ? `<button class="pbtn" data-i="${i}" data-a="share">Share</button>` : ''}<button class="pbtn" data-i="${i}" data-a="mail">Email</button></div></div>`).join('');
       this.links = links;
     } catch (e) { $('sendMsg').textContent = e.message === 'cancelled' ? 'Sign in to send.' : e.message; $('sendGo').disabled = false; }
   }
@@ -114,10 +122,15 @@ $('signClose').onclick = () => {
 };
 $('sendGo').onclick = () => App.sign.go();
 $('sendClose').onclick = () => $('sendDlg').close();
+$('sendRows').onclick = e => {
+  const b = e.target.closest('[data-generate]'); if (!b) return;
+  document.querySelector(`[data-no="${b.dataset.generate}"][data-f=password]`).value = CodeLock.makeCode();
+};
 $('sendOut').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
   const l = App.sign.links[+b.dataset.i], text = `Please sign ${App.name}:`;
   if (b.dataset.a === 'copy') { try { await navigator.clipboard.writeText(l.url); App.settings.toast('Link copied.'); } catch (x) { prompt('Copy this link:', l.url); } }
+  else if (b.dataset.a === 'copy-password') { try { await navigator.clipboard.writeText(l.password); App.settings.toast('Password copied.'); } catch (x) { prompt('Copy this password:', l.password); } }
   else if (b.dataset.a === 'share') { try { await navigator.share({ title: 'Please sign', text, url: l.url }); } catch (x) {} }
   else App.cloud.composeEmail(l);
 };

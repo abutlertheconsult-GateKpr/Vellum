@@ -381,6 +381,12 @@ body.tray-sign #signerAssign{display:flex}
 .dlg .signer-fields label{display:block;margin:0;color:var(--mute);font-size:.78rem}
 .dlg .signer-fields label span{float:right}
 .dlg .signer-fields input{margin:5px 0 0}
+.dlg .signer-password{grid-column:1/-1}
+.signer-password-control{display:flex;align-items:center;gap:8px}
+.dlg .signer-fields .signer-password-control{float:none;width:100%}
+.signer-password-control input{flex:1;min-width:0}
+.signer-password-control .pbtn{flex:none}
+.dlg .signer-password small{display:block;margin-top:4px;color:var(--mute);font-size:.76rem}
 #sendCopyRow{padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025)}
 #sendOut{margin-top:8px}
 #sendOut:empty{display:none}

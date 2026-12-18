@@ -47,6 +47,7 @@ App.cloud = {
   async createRequest({ name, signers, boxes, copyAllowed, expiryDays = 14 }) {
     if (![7, 14, 30].includes(Number(expiryDays))) throw new Error('Choose a link expiry of 7, 14, or 30 days.');
     expiryDays = Number(expiryDays);
+    if (!Array.isArray(signers) || !signers.length || signers.some(s => !CodeLock.valid(s.password))) throw new Error('Every signer needs a password of 4–32 letters or numbers.');
     const u = await this.requireUser();
     await App.designer.bake();
     const bytes = await App.exporter.make({ flatten: false });
@@ -59,10 +60,12 @@ App.cloud = {
     const out = [];
     for (const s of signers) {
       const tok = this.token();
+      const secured = await CodeLock.encrypt(bytes, s.password), securedB64 = this.toB64(secured.bytes), linkParts = [];
+      for (let i = 0; i < securedB64.length; i += this.CHUNK) linkParts.push(securedB64.slice(i, i + this.CHUNK));
       const mine = boxes.filter(([, a]) => (a.signer || 1) === s.no).map(([n, a]) => ({ id: a.id, page: n, x: a.x, y: a.y, w: a.w, h: a.h, kind: a.kind }));
       await db.collection('links').doc(tok).set({ ownerUid: u.uid, ownerEmail: u.email, reqId, docName: name, signerNo: s.no, signerName: s.name, signerEmail: s.email,
-        boxes: mine, chunks: parts.length, copyAllowed: !!copyAllowed, used: false, createdAt: ts, expiryDays, expiresAt: firebase.firestore.Timestamp.fromMillis(Date.now() + expiryDays * 864e5) });
-      await Promise.all(parts.map((p, i) => db.collection('links').doc(tok).collection('chunks').doc(String(i)).set({ i, data: p })));
+        boxes: mine, chunks: linkParts.length, locked: true, enc: secured.meta, copyAllowed: !!copyAllowed, used: false, createdAt: ts, expiryDays, expiresAt: firebase.firestore.Timestamp.fromMillis(Date.now() + expiryDays * 864e5) });
+      await Promise.all(linkParts.map((p, i) => db.collection('links').doc(tok).collection('chunks').doc(String(i)).set({ i, data: p })));
       out.push({ ...s, token: tok, url: this.linkUrl(tok), docName: name, ownerEmail: u.email, expiryDays });
     }
     return out;
