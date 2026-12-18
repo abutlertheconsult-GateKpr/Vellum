@@ -13,15 +13,25 @@
   if (L.expiresAt.toMillis() < Date.now()) return say('This link has expired', 'Ask the sender for a new one.');
   if (!L.openedAt) {
     try { await ref.update({ openedAt: firebase.firestore.FieldValue.serverTimestamp() }); }
-    catch (e) {
+    catch (updateError) {
       try {
         const latest = await ref.get();
-        if (!latest.exists || !latest.data().openedAt) return say('Couldn’t record this visit', 'Check your connection and reopen the signing link.');
+        if (!latest.exists) return say('This link isn’t valid', 'It may have been removed. Ask the sender for a new one.');
         L = latest.data();
-      } catch (readError) { return say('Couldn’t record this visit', 'Check your connection and reopen the signing link.'); }
+      } catch (readError) {
+        console.warn('Could not record or verify signing-link visit', updateError, readError);
+        $('visitWarn').textContent = 'We couldn’t record that you opened the link. You can still try to review and sign.';
+        $('visitWarn').hidden = false;
+      }
     }
   }
   if (L.used) return say('Already signed', 'This document has been signed. Thank you. You can close this page.');
+  if (L.expiresAt.toMillis() < Date.now()) return say('This link has expired', 'Ask the sender for a new one.');
+  if (!L.openedAt && $('visitWarn').hidden) {
+    console.warn('Signing-link visit was not recorded', tok);
+    $('visitWarn').textContent = 'We couldn’t record that you opened the link. You can still try to review and sign.';
+    $('visitWarn').hidden = false;
+  }
 
   const need = L.boxes.filter(b => b.kind !== 'date').length;
   $('hello').textContent = `Hi ${L.signerName}, ${L.ownerEmail || 'someone'} asked you to sign “${L.docName}”. There ${need === 1 ? 'is 1 place' : 'are ' + need + ' places'} to sign.`;

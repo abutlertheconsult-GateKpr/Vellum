@@ -1,7 +1,19 @@
 // The Vellum home page: choose what you want to do.
 App.home = { show() { $('home').hidden = false; }, hide() { $('home').hidden = true; } };
-$('homeEdit').onclick = () => $('editDlg').showModal();
+$('homeEdit').onclick = async () => {
+  $('homeEdit').disabled = true;
+  try {
+    await App.lastDocPromise;
+    if (App.pdf) {
+      $('resumeDocName').textContent = App.name;
+      $('resumeDlg').showModal();
+    } else $('editDlg').showModal();
+  } finally { $('homeEdit').disabled = false; }
+};
 $('editCancel').onclick = () => $('editDlg').close();
+$('resumeCancel').onclick = () => $('resumeDlg').close();
+$('resumeContinue').onclick = () => { $('resumeDlg').close(); App.home.hide(); };
+$('resumeNew').onclick = () => { $('resumeDlg').close(); $('editDlg').showModal(); };
 $('editOpenFile').onclick = () => {
   $('editDlg').close();
   App.home.hide();

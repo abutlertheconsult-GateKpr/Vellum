@@ -45,10 +45,14 @@ document.addEventListener('keydown', e => {
 });
 
 // Bring back the last document when the app opens.
-App.store.get('doc').then(async d => {
-  if (!d || !d.bytes) return;
+App.lastDocPromise = App.store.get('doc').then(async d => {
+  if (!d || !d.bytes) return false;
   App.name = d.name; App.annots = d.annots || {}; App.fields = d.fields || {};
   await App.viewer.load(d.bytes);
+  return true;
+}).catch(e => {
+  App.settings.toast('Couldn’t restore the last document: ' + e.message);
+  return false;
 });
 
 App.settings.init();

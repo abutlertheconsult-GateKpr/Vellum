@@ -234,6 +234,12 @@
   <div class="row end"><button type="button" id="editCancel">Cancel</button></div>
 </dialog>
 
+<dialog id="resumeDlg" class="dlg" data-close-action="resumeCancel" aria-labelledby="resumeDlgTitle">
+  <h2 id="resumeDlgTitle">Continue where you left off?</h2>
+  <p class="note">You have a document in progress: <strong id="resumeDocName"></strong>. Would you like to continue editing it or start a new PDF?</p>
+  <div class="row end"><button type="button" id="resumeCancel">Cancel</button><button type="button" id="resumeNew">Start a new PDF</button><button type="button" id="resumeContinue" class="primary">Continue editing</button></div>
+</dialog>
+
 <div id="sendPanel" hidden>
   <header><button class="pbtn" id="spBack">Home</button><strong>Signature requests</strong><span><button class="pbtn gold" id="spNew">New request</button><button class="popup-x" id="spClose" aria-label="Close signature requests"><svg class="ic"><use href="#i-close"/></svg></button></span></header>
   <div id="spBody"></div>
