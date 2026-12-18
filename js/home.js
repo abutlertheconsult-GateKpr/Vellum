@@ -4,7 +4,7 @@ $('homeEdit').onclick = async () => {
   $('homeEdit').disabled = true;
   try {
     await App.lastDocPromise;
-    if (App.pdf) {
+    if (App.hasUnsavedWork) {
       $('resumeDocName').textContent = App.name;
       $('resumeDlg').showModal();
     } else $('editDlg').showModal();

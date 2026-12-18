@@ -12,8 +12,10 @@ App.library = {
         ['library:' + id, { name: item.name, bytes: App.bytes, annots: JSON.parse(JSON.stringify(App.annots)), fields: JSON.parse(JSON.stringify(App.fields)) }],
         ['library:index', [item, ...items]]
       ]);
+      let statusError = '';
+      try { await App.store.markSaved(); } catch (e) { statusError = e.message; }
       await this.paint();
-      App.settings.toast('Saved to your library on this device.');
+      App.settings.toast(statusError ? 'Saved to your library, but couldn’t update resume status: ' + statusError : 'Saved to your library on this device.');
     } catch (e) { App.settings.toast('Couldn’t save to your library: ' + e.message); }
   },
 
@@ -29,9 +31,9 @@ App.library = {
         App.settings.toast('Couldn’t open that saved document: ' + e.message);
         return;
       }
-      App.name = rec.name; App.selected = null; App.counter();
+      App.name = rec.name; App.selected = null; App.hasUnsavedWork = false; App.counter();
       if ($('editDlg').open) $('editDlg').close();
-      App.store.saveSoon(); App.home.hide(); App.setTool('select');
+      App.store.saveSoon({ markDirty: false }); App.home.hide(); App.setTool('select');
       $('sendPanel').hidden = true; document.body.classList.remove('noscroll');
     } catch (e) { App.settings.toast('Couldn’t open that saved document: ' + e.message); }
   },

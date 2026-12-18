@@ -38,9 +38,9 @@
   }, { passive: false });
 
   // Controls slide away as you scroll down and return as you scroll up.
-  let last = scrollY;
-  addEventListener('scroll', () => {
-    const y = scrollY;
+  let last = pages.scrollTop;
+  pages.addEventListener('scroll', () => {
+    const y = pages.scrollTop;
     if (Math.abs(y - last) > 12) { document.body.classList.toggle('calm', y > last && y > 80); last = y; }
     App.counter();
   }, { passive: true });
@@ -49,7 +49,8 @@
   App.counter = () => {
     if (!App.pdf) return;
     let cur = 1;
-    document.querySelectorAll('.page').forEach((p, i) => { if (p.getBoundingClientRect().top <= innerHeight / 2) cur = i + 1; });
+    const midpoint = pages.getBoundingClientRect().top + pages.clientHeight / 2;
+    document.querySelectorAll('.page').forEach((p, i) => { if (p.getBoundingClientRect().top <= midpoint) cur = i + 1; });
     $('docname').textContent = App.name.replace(/\.pdf$/i, '') + '  ·  ' + cur + ' / ' + App.pdf.numPages;
   };
 })();

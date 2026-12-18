@@ -73,7 +73,7 @@ App.settings = {
     if (App.hasForms) variants.lock = await App.exporter.make({ flatten: true });
     const self = this;
     this.mode = 'edit';
-    this.pending = { variants, name: App.name.replace(/\.pdf$/i, '') + '-edited.pdf', get bytes() { return variants[self.mode] || variants.edit; } };
+    this.pending = { variants, name: App.name.replace(/\.pdf$/i, '') + '-edited.pdf', kind: 'document', get bytes() { return variants[self.mode] || variants.edit; } };
     $('formMode').hidden = !App.hasForms;
     this.paintMode();
     $('saveName').textContent = this.pending.name + (App.sec.user || App.sec.owner ? '  ·  password protected' : '');
@@ -113,7 +113,16 @@ App.settings = {
   },
 
   async run(fn) {
-    try { const name = await fn(); $('saveDlg').close(); this.toast('Saved: ' + name); this.afterSave(); }
+    try {
+      const pending = this.pending, name = await fn();
+      $('saveDlg').close();
+      let statusError = '';
+      if (pending.kind === 'document') {
+        try { await App.store.markSaved(); } catch (e) { statusError = e.message; }
+      }
+      this.toast(statusError ? `Saved: ${name}. Couldn’t update resume status on this device: ${statusError}` : 'Saved: ' + name);
+      this.afterSave();
+    }
     catch (e) { if (e.name !== 'AbortError') $('saveMsg').textContent = e.message || 'Could not save. Try another option.'; }
   },
 

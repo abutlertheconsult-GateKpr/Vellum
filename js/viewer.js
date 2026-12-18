@@ -10,10 +10,12 @@ App.viewer = {
     await App.rules.load();
     const first = await App.pdf.getPage(1);
     const w = first.getViewport({ scale: 1 }).width;
-    App.scale = Math.min(1.5, (window.innerWidth - 16) / w);
+    const box = document.getElementById('pages');
+    App.scale = Math.min(1.5, (box.clientWidth - 16) / w);
     App.fit = App.scale;
     App.hasForms = false;
     await this.render();
+    box.scrollTo(0, 0);
     if (App.hasForms) App.setTool('fill');
     App.history.reset();
   },
@@ -61,10 +63,13 @@ App.viewer = {
     this.busy = true;
     try {
       s = Math.min(4, Math.max(.4, s));
-      const f = s / App.scale, sx = scrollX, sy = scrollY;
+      const box = document.getElementById('pages');
+      const rect = box.getBoundingClientRect();
+      const f = s / App.scale, sx = box.scrollLeft, sy = box.scrollTop;
+      const x = cx - rect.left, y = cy - rect.top;
       App.scale = s;
       await this.render();
-      scrollTo((sx + cx) * f - cx, (sy + cy) * f - cy);
+      box.scrollTo((sx + x) * f - x, (sy + y) * f - y);
     } finally { this.busy = false; }
   }
 };

@@ -17,11 +17,11 @@ App.history = {
   async go(d) {
     clearTimeout(this.t); this.snap(); // capture anything still waiting first
     const j = this.i + d; if (j < 0 || j >= this.stack.length || !App.pdf) return;
-    const s = this.stack[j], fieldsChanged = s.f !== this.stack[this.i].f, y = scrollY;
+    const s = this.stack[j], fieldsChanged = s.f !== this.stack[this.i].f, pages = $('pages'), y = pages.scrollTop;
     this.busy = true; this.i = j;
     App.annots = JSON.parse(s.a); App.fields = JSON.parse(s.f); App.selected = null;
     document.body.classList.remove('has-sel', 'has-text', 'has-link', 'has-sig');
-    if (fieldsChanged) { await App.viewer.render(); scrollTo(0, y); } else App.nav.redraw();
+    if (fieldsChanged) { await App.viewer.render(); pages.scrollTop = y; } else App.nav.redraw();
     this.busy = false; App.store.saveSoon(); this.paint();
   },
   paint() { $('undoBtn').disabled = this.i <= 0; $('redoBtn').disabled = this.i < 0 || this.i >= this.stack.length - 1; }

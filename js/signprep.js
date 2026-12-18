@@ -17,14 +17,26 @@ App.sign = {
     }
   },
   showDock() {
-    document.body.classList.add('tray-sign');
+    if (!document.body.classList.contains('tray-sign') &&
+        document.body.classList.contains('dock-active') && window.vellumCloseToolDock) {
+      window.vellumCloseToolDock();
+    }
+    const panel = $('traySign');
+    panel.insertBefore($('signContextSegment'), panel.children[1] || null);
+    panel.appendChild($('trayActions'));
+    document.body.classList.add('tray-sign', 'dock-active');
     this.moveInlineTools(true);
-    if (window.vellumRestoreSignDock) window.vellumRestoreSignDock();
+    if (window.vellumRestoreToolDock) window.vellumRestoreToolDock();
+    if (window.vellumUpdateDockTabs) window.vellumUpdateDockTabs();
   },
   hideDock() {
-    document.body.classList.remove('tray-sign');
+    const float = $('float');
+    float.appendChild($('signContextSegment'));
+    float.appendChild($('trayActions'));
+    document.body.classList.remove('tray-sign', 'dock-active');
     this.moveInlineTools(false);
-    if (window.vellumResetSignDockPosition) window.vellumResetSignDockPosition();
+    if (window.vellumResetToolDockPosition) window.vellumResetToolDockPosition();
+    if (window.vellumUpdateDockTabs) window.vellumUpdateDockTabs();
   },
 
   count() { // "3 signatures · 2 initials to complete"

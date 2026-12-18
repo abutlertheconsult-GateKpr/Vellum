@@ -172,7 +172,7 @@ App.cloud = {
   openInEditor: async function (bytes, name) { // look at a signed PDF right here in Vellum
     App.resetSec(); App.annots = {}; App.fields = {}; App.selected = null;
     await App.viewer.load(bytes);
-    App.name = name; App.counter(); App.store.saveSoon();
+    App.name = name; App.hasUnsavedWork = false; App.counter(); App.store.saveSoon({ markDirty: false });
     $('sendPanel').hidden = true; document.body.classList.remove('noscroll'); App.home.hide(); App.setTool('select');
   },
 

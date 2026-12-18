@@ -10,6 +10,7 @@ window.App = {
   annots: {},      // { pageNumber: [ {id,type,x,y,w,h,x2,y2,text,fs,color} ] }
   fields: {},      // form answers by field name
   hasForms: false,
+  hasUnsavedWork: false,
   selected: null   // { n, id }
 };
 

@@ -100,44 +100,55 @@
   </div>
   <div class="trayx" id="trayMore">
     <button class="popup-x tray-close" data-close-tray="more" aria-label="Close More tools"><svg class="ic"><use href="#i-close"/></svg></button>
-    <button class="tb" data-tool="note"><svg class="ic"><use href="#i-note"/></svg>Note</button>
-    <button class="tb" id="shapesTab"><svg class="ic"><use href="#i-shapes"/></svg>Shapes</button>
-    <button class="tb" id="imgTab"><svg class="ic"><use href="#i-photo"/></svg>Image</button>
-    <button class="tb" id="fieldTab"><svg class="ic"><use href="#i-field"/></svg>Form field</button>
-    <button class="tb" id="linkTab"><svg class="ic"><use href="#i-link"/></svg>Link</button>
-    <button class="tb" id="pagesTab"><svg class="ic"><use href="#i-pages"/></svg>Pages</button>
+    <button class="tb" data-tool="note"><svg class="ic"><use href="#i-note"/></svg><span>Note</span></button>
+    <button class="tb" id="shapesTab"><svg class="ic"><use href="#i-shapes"/></svg><span>Shapes</span></button>
+    <button class="tb" id="imgTab"><svg class="ic"><use href="#i-photo"/></svg><span>Image</span></button>
+    <button class="tb" id="fieldTab"><svg class="ic"><use href="#i-field"/></svg><span>Form field</span></button>
+    <button class="tb" id="linkTab"><svg class="ic"><use href="#i-link"/></svg><span>Link</span></button>
+    <button class="tb" id="pagesTab"><svg class="ic"><use href="#i-pages"/></svg><span>Pages</span></button>
+  </div>
+  <div class="trayx" id="trayFill">
+    <button class="popup-x tray-close" data-close-tray="fill" aria-label="Close Fill tools"><svg class="ic"><use href="#i-close"/></svg></button>
+    <button class="tb" data-tool="fill" title="Choose Fill fields, then tap a form field on the document"><svg class="ic"><use href="#i-fill"/></svg><span>Fill fields</span></button>
+  </div>
+  <div class="trayx" id="trayText">
+    <button class="popup-x tray-close" data-close-tray="text" aria-label="Close Text tools"><svg class="ic"><use href="#i-close"/></svg></button>
+    <button class="tb" data-tool="text" title="Choose Add text, then tap the document where the text should go"><svg class="ic"><use href="#i-text"/></svg><span>Add text</span></button>
+  </div>
+  <div class="trayx" id="trayHighlight">
+    <button class="popup-x tray-close" data-close-tray="highlight" aria-label="Close Highlight tools"><svg class="ic"><use href="#i-close"/></svg></button>
+    <button class="tb" data-tool="highlight" title="Choose a colour, then drag across the area to highlight"><svg class="ic"><use href="#i-hi"/></svg><span>Highlight an area</span></button>
   </div>
   <div class="trayx" id="trayImg">
     <button class="popup-x tray-close" data-close-tray="img" aria-label="Close Image tools"><svg class="ic"><use href="#i-close"/></svg></button>
-    <button class="tb" id="imgPick"><svg class="ic"><use href="#i-photo"/></svg>Photo</button>
-    <button class="tb" id="imgPaste"><svg class="ic"><use href="#i-paste"/></svg>Paste</button>
-    <button class="tb" id="imgCap"><svg class="ic"><use href="#i-screen"/></svg>Capture screen</button>
+    <button class="tb" id="imgPick"><svg class="ic"><use href="#i-photo"/></svg><span>Photo</span></button>
+    <button class="tb" id="imgPaste"><svg class="ic"><use href="#i-paste"/></svg><span>Paste</span></button>
+    <button class="tb" id="imgCap"><svg class="ic"><use href="#i-screen"/></svg><span>Capture screen</span></button>
   </div>
   <div class="trayx" id="trayField">
     <button class="popup-x tray-close" data-close-tray="field" aria-label="Close Form field tools"><svg class="ic"><use href="#i-close"/></svg></button>
-    <button class="tb" data-tool="f-text"><svg class="ic"><use href="#i-field"/></svg>Text box</button>
-    <button class="tb" data-tool="f-check"><svg class="ic"><use href="#i-fill"/></svg>Tick box</button>
-    <button class="tb" data-tool="f-date"><svg class="ic"><use href="#i-cal"/></svg>Date field</button>    
-    <button class="tb" data-tool="f-drop"><svg class="ic"><use href="#i-drop"/></svg>Dropdown</button>
-    <button class="tb" data-tool="f-radio"><svg class="ic"><use href="#i-radio"/></svg>Choose-one</button>
+    <button class="tb" data-tool="f-text"><svg class="ic"><use href="#i-field"/></svg><span>Text box</span></button>
+    <button class="tb" data-tool="f-check"><svg class="ic"><use href="#i-fill"/></svg><span>Tick box</span></button>
+    <button class="tb" data-tool="f-date"><svg class="ic"><use href="#i-cal"/></svg><span>Date field</span></button>
+    <button class="tb" data-tool="f-drop"><svg class="ic"><use href="#i-drop"/></svg><span>Dropdown</span></button>
+    <button class="tb" data-tool="f-radio"><svg class="ic"><use href="#i-radio"/></svg><span>Choose-one</span></button>
   </div>
   <div class="trayx" id="traySign">
-    <button class="tb popup-x" id="signClose" aria-label="Close Fill &amp; Sign bar" title="Close"><svg class="ic"><use href="#i-close"/></svg></button>
-    <div id="signContextSegment" class="sign-context-segment"></div>
+    <button class="tb popup-x tray-close" id="signClose" aria-label="Close Fill &amp; Sign bar" title="Close"><svg class="ic"><use href="#i-close"/></svg></button>
     <button class="tb" data-tool="sig-signature" aria-label="Signature"><svg class="ic"><use href="#i-sign"/></svg><span>Sign</span></button>
     <button class="tb" data-tool="sig-initials" aria-label="Initials"><svg class="ic"><use href="#i-text"/></svg><span>Initials</span></button>
     <button class="tb" data-tool="sig-date" aria-label="Date"><svg class="ic"><use href="#i-cal"/></svg><span>Date</span></button>
     <button class="tb" id="sigFind" aria-label="Find signature lines"><svg class="ic"><use href="#i-select"/></svg><span>Find</span></button>
     <button class="tb" id="sigSend" aria-label="Send for signatures"><svg class="ic"><use href="#i-save"/></svg><span>Send</span></button>
-    <div class="tray-sign-actions">
-      <button class="tb" id="signLayout" aria-label="Switch to horizontal layout" title="Switch toolbar layout"><svg class="ic"><use href="#i-set"/></svg><span id="signLayoutLabel">Horizontal</span></button>
-      <button class="tb tray-drag" id="traySignDrag" aria-label="Move Fill &amp; Sign bar" title="Drag to move"><svg class="ic"><use href="#i-more"/></svg><span>Move</span></button>
+    <div class="dock-actions" id="trayActions">
+      <button class="tb" id="dockLayout" aria-label="Switch to horizontal layout" title="Switch toolbar layout"><svg class="ic"><use href="#i-set"/></svg><span id="dockLayoutLabel">Horizontal</span></button>
+      <button class="tb dock-drag" id="dockDrag" aria-label="Move toolbar" title="Drag to move"><svg class="ic"><use href="#i-more"/></svg><span>Move</span></button>
     </div>
   </div>
   <div class="trayx" id="trayLink">
     <button class="popup-x tray-close" data-close-tray="link" aria-label="Close Link tools"><svg class="ic"><use href="#i-close"/></svg></button>
-    <button class="tb" data-tool="link"><svg class="ic"><use href="#i-link"/></svg>Link area</button>
-    <button class="tb" data-tool="iconbtn"><svg class="ic"><use href="#i-btn"/></svg>Icon button</button>
+    <button class="tb" data-tool="link"><svg class="ic"><use href="#i-link"/></svg><span>Link area</span></button>
+    <button class="tb" data-tool="iconbtn"><svg class="ic"><use href="#i-btn"/></svg><span>Icon button</span></button>
   </div>
   <div id="fontbar">
     <select id="fontSel" aria-label="Font"><option value="sans">Sans</option><option value="serif">Serif</option><option value="mono">Typewriter</option></select>
@@ -156,15 +167,16 @@
     <button class="ib" id="del" title="Delete" aria-label="Delete"><svg class="ic"><use href="#i-trash"/></svg></button>
     <button class="ib popup-x" id="ctxClose" aria-label="Close selection tools"><svg class="ic"><use href="#i-close"/></svg></button>
   </div>
+  <div id="signContextSegment" class="sign-context-segment"></div>
 </div>
 
 <nav id="dock">
-  <button class="tab on" data-tool="select"><svg class="ic"><use href="#i-select"/></svg>Select</button>
-  <button class="tab" data-tool="fill"><svg class="ic"><use href="#i-fill"/></svg>Fill</button>
-  <button class="tab" data-tool="text"><svg class="ic"><use href="#i-text"/></svg>Text</button>
-  <button class="tab" data-tool="highlight"><svg class="ic"><use href="#i-hi"/></svg>Highlight</button>
-  <button class="tab" id="signTab"><svg class="ic"><use href="#i-sign"/></svg>Fill &amp; Sign</button>
-  <button class="tab" id="moreTab"><svg class="ic"><use href="#i-more"/></svg>More</button>
+  <button class="tab on" id="selectTab" data-tool="select"><svg class="ic"><use href="#i-select"/></svg>Select</button>
+  <button class="tab" id="fillTab" aria-controls="trayFill" aria-expanded="false"><svg class="ic"><use href="#i-fill"/></svg>Fill</button>
+  <button class="tab" id="textTab" aria-controls="trayText" aria-expanded="false"><svg class="ic"><use href="#i-text"/></svg>Text</button>
+  <button class="tab" id="highlightTab" aria-controls="trayHighlight" aria-expanded="false"><svg class="ic"><use href="#i-hi"/></svg>Highlight</button>
+  <button class="tab" id="signTab" aria-controls="traySign" aria-expanded="false"><svg class="ic"><use href="#i-sign"/></svg>Fill &amp; Sign</button>
+  <button class="tab" id="moreTab" aria-controls="trayMore" aria-expanded="false"><svg class="ic"><use href="#i-more"/></svg>More</button>
   <button class="tab" id="save"><svg class="ic"><use href="#i-save"/></svg>Save</button>
 </nav>
 <div id="toast" hidden></div>

@@ -9,7 +9,7 @@
   --ease:cubic-bezier(.2,.8,.2,1);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;min-height:100%;overscroll-behavior-y:contain;touch-action:pan-x pan-y}
+html,body{width:100%;height:100%;margin:0;min-height:100%;overflow:hidden;overscroll-behavior-y:contain;touch-action:pan-x pan-y}
 body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);
   background:radial-gradient(1100px 650px at 50% -8%,#24201a 0,var(--bg) 62%) fixed}
 [hidden]{display:none!important}
@@ -29,7 +29,8 @@ body.no-document #dock{display:none}
 #tray,#ctx,.trayx{display:none;gap:2px;padding:6px;background:var(--glass);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
   border:1px solid var(--line);border-radius:22px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
 .tray-shapes #tray{display:flex}
-.tray-img #trayImg,.tray-link #trayLink,.tray-field #trayField,.tray-sign #traySign,.tray-more #trayMore{display:flex}
+.tray-img #trayImg,.tray-link #trayLink,.tray-field #trayField,.tray-sign #traySign,.tray-more #trayMore,
+.tray-fill #trayFill,.tray-text #trayText,.tray-highlight #trayHighlight{display:flex}
 body:is([data-tool=text],[data-tool=highlight],[data-tool=rect],[data-tool=ellipse],[data-tool=arrow]) #ctx,.has-sel #ctx{display:flex}
 #menu{position:fixed;top:calc(58px + env(safe-area-inset-top));right:10px;z-index:20;min-width:200px;padding:8px;background:rgba(22,20,18,.96);
   border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
@@ -51,8 +52,9 @@ body:is([data-tool=text],[data-tool=highlight],[data-tool=rect],[data-tool=ellip
 .has-sel #del{display:grid;color:#e58a7e}
 
 /* pages */
-#pages{display:flex;flex-direction:column;align-items:center;gap:22px;
-  padding:calc(76px + env(safe-area-inset-top)) 8px calc(150px + env(safe-area-inset-bottom))}
+#pages{position:fixed;inset:var(--popup-top) 0 var(--popup-bottom);display:flex;flex-direction:column;align-items:safe center;gap:22px;
+  overflow-x:auto;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:8px}
+body.no-document #pages{inset:0;justify-content:center;overflow:hidden;padding:0 8px}
 #update-banner{
   position:fixed;
   z-index:70;
@@ -86,12 +88,12 @@ body:is([data-tool=text],[data-tool=highlight],[data-tool=rect],[data-tool=ellip
   cursor:pointer
 }
 #update-banner button:hover{background:rgba(255,255,255,.18)}
-body.update-available #pages{padding-top:calc(128px + env(safe-area-inset-top))}
+body.update-available:not(.no-document) #pages{padding-top:128px}
 .page{position:relative;background:#fff;flex:none;border-radius:3px;animation:fade .35s both;
   box-shadow:0 0 0 1px rgba(255,255,255,.07),0 30px 70px rgba(0,0,0,.65)}
 @keyframes fade{from{opacity:0}}
 .page canvas{display:block;border-radius:3px}
-#empty{margin-top:20vh;padding:0 24px;text-align:center;color:var(--mute)}
+#empty{margin-top:0;padding:0 24px;text-align:center;color:var(--mute)}
 #empty h1{margin:0 0 10px;font:300 clamp(30px,7vw,52px)/1.1 var(--serif);letter-spacing:.01em;color:var(--text)}
 #empty p{margin:0 0 30px}
 #open2{font:inherit;letter-spacing:.08em;text-transform:uppercase;font-size:12px;color:var(--gold);background:none;
@@ -198,101 +200,6 @@ body.noscroll{overflow:hidden}
 .dlg .row{justify-content:flex-end}
 .dlg input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--gold)}
 
-/* Movable Fill & Sign dock */
-body.tray-sign #float{
-  left:auto;
-  top:50%;
-  right:12px;
-  bottom:auto;
-  transform:none;
-  align-items:stretch;
-  z-index:11
-}
-body.tray-sign #traySign{
-  display:flex;
-  width:72px;
-  max-height:calc(100vh - 160px);
-  flex-direction:column;
-  align-items:center;
-  flex-wrap:nowrap;
-  justify-content:flex-start;
-  overflow-x:hidden;
-  overflow-y:auto;
-  overscroll-behavior:contain;
-  scrollbar-width:thin;
-  touch-action:pan-y;
-  padding:6px
-}
-body.tray-sign.sign-layout-vertical #traySign{
-  width:72px;
-  max-height:calc(100vh - 160px);
-  flex-direction:column;
-  overflow-x:hidden;
-  overflow-y:auto;
-  touch-action:pan-y
-}
-body.tray-sign.sign-layout-horizontal #traySign{
-  width:min(calc(100vw - 16px),520px);
-  max-height:76px;
-  flex-direction:row;
-  justify-content:flex-start;
-  overflow-x:auto;
-  overflow-y:hidden;
-  touch-action:pan-x;
-  padding:5px
-}
-body.tray-sign.sign-layout-horizontal:not(.sign-dock-bottom) #traySign{
-  width:min(calc(100vw - 16px),320px)
-}
-body.tray-sign #traySign .tb{
-  width:58px;
-  height:49px;
-  flex:none;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  gap:2px;
-  padding:3px 2px;
-  font-size:9px;
-  line-height:1.1;
-  white-space:nowrap
-}
-body.tray-sign #traySign .tb .ic{width:18px;height:18px}
-body.tray-sign #traySign .tb span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
-body.tray-sign #traySign .tb.on{color:var(--gold);background:var(--gold-soft)}
-body.tray-sign #traySign .tray-sign-actions{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:2px;
-  flex:none;
-  margin-top:4px;
-  padding-top:5px;
-  border-top:1px solid var(--menu-outline)
-}
-body.tray-sign #traySign .tray-sign-actions{width:100%}
-body.tray-sign #traySign .tray-sign-actions .tray-drag{
-  cursor:grab;
-  touch-action:none
-}
-body.tray-sign #traySign .tray-sign-actions .tray-drag:active{cursor:grabbing}
-body.tray-sign.sign-dock-left #float{right:auto}
-body.tray-sign.sign-dock-bottom #float{
-  top:auto;
-  right:auto;
-  bottom:calc(76px + env(safe-area-inset-bottom))
-}
-body.tray-sign.sign-layout-horizontal #traySign .tb{width:58px;height:58px}
-body.tray-sign.sign-layout-horizontal #traySign .tray-sign-actions{
-  flex-direction:row;
-  width:auto;
-  margin:0 0 0 4px;
-  padding:0 0 0 5px;
-  border-top:0;
-  border-left:1px solid var(--menu-outline)
-}
-
 /* signatures, home, requests */
 .ann.sig{display:flex;align-items:center;justify-content:space-between;padding:0 8px;border:1.5px dashed var(--sc,#d4b483);background:color-mix(in srgb,var(--sc,#d4b483) 16%,transparent);color:#3a2f12;font:600 11px system-ui,sans-serif;cursor:pointer;border-radius:4px;overflow:hidden}
 .ann.sig b{font-size:10px;opacity:.7}
@@ -305,8 +212,9 @@ body.tray-sign.sign-layout-horizontal #traySign .tray-sign-actions{
 .signer-assign{display:none;flex:none;align-items:center;justify-content:center;gap:4px;color:var(--mute);font-size:10px}
 .has-sig #signerAssign{display:flex}
 body.tray-sign #signerAssign{display:flex}
-#home{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;overflow:auto;background:radial-gradient(1100px 650px at 50% -8%,#24201a 0,var(--bg) 62%)}
+#home{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;overflow:hidden;background:radial-gradient(1100px 650px at 50% -8%,#24201a 0,var(--bg) 62%)}
 #home .hw{width:min(100%,640px);text-align:center}
+#home .logo{display:block;width:min(281px,36vh);height:auto;margin:0 auto 8px;object-fit:contain}
 #home h1{margin:0;font:300 clamp(44px,12vw,72px)/1 var(--serif);letter-spacing:.01em}
 #home .hw>p{margin:10px 0 34px;color:var(--mute)}
 .hcards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
@@ -335,6 +243,8 @@ body.tray-sign #signerAssign{display:flex}
 #homeTpl{margin-top:28px;text-align:left}
 #homeTpl h3{margin:0 0 8px;font:500 11px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 #editDlg{box-sizing:border-box;width:min(94vw,760px)}
+#editDlg,#editDlg #libraryList{scrollbar-width:none}
+#editDlg::-webkit-scrollbar,#editDlg #libraryList::-webkit-scrollbar{display:none}
 .edit-picker-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(190px,.8fr);gap:14px}
 .edit-choice{min-width:0;padding:16px;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:16px}
 .edit-choice h3{margin:0 0 6px}
@@ -417,6 +327,21 @@ body.tray-sign #signerAssign{display:flex}
   .dlg .row.end{gap:6px}
   .dlg .row.end button{flex:1}
 }
+@media (max-height:700px){
+  #home{padding:16px}
+  #home .logo{width:min(150px,25vh);margin-bottom:4px}
+  #home .hw>p{margin:6px 0 18px}
+  .hcard{padding:16px}
+}
+@media (max-height:520px){
+  #home{padding:10px}
+  #home .logo{width:min(120px,20vh);margin-bottom:4px}
+  #home h1{font-size:clamp(34px,10vw,48px)}
+  #home .hw>p{margin:4px 0 12px}
+  .hcards{gap:8px}
+  .hcard{gap:5px;padding:12px}
+  .hcard .ic{width:22px;height:22px}
+}
 
 /* Keep popup menus and toolbars inside the app's fixed navigation bars. */
 #float{
@@ -428,6 +353,9 @@ body.tray-sign #signerAssign{display:flex}
   justify-content:flex-end;
   gap:0;
   transform:none;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
   pointer-events:none
 }
 #tray,#ctx,.trayx,#fontbar{
@@ -498,8 +426,8 @@ body[data-tool=text] #fontbar,.has-text #fontbar{display:flex}
 }
 #pagesPanel header,#sendPanel header{padding:10px 12px}
 
-/* The movable Sign dock defaults to a full-height vertical rail at the bottom edge. */
-body.tray-sign #float{
+/* Every tool menu uses the same movable dock dimensions and controls. */
+body.dock-active #float{
   inset:auto;
   left:auto;
   top:auto;
@@ -510,36 +438,102 @@ body.tray-sign #float{
   height:auto;
   align-items:stretch;
   justify-content:flex-start;
+  overflow:visible;
   pointer-events:none
 }
-body.tray-sign.sign-layout-vertical #traySign{
+body.dock-active.dock-edge-left #float{right:auto}
+body.dock-active #tray,body.dock-active .trayx{
+  box-sizing:border-box;
   width:72px;
   height:calc(100vh - var(--popup-top) - var(--popup-bottom));
+  max-width:min(calc(100vw - 16px),520px);
   max-height:none;
   flex-direction:column;
+  flex-wrap:nowrap;
+  align-items:center;
   justify-content:flex-start;
   overflow-x:hidden;
   overflow-y:auto;
-  touch-action:pan-y
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  touch-action:pan-y;
+  border-radius:0;
+  pointer-events:auto
 }
-body.tray-sign.sign-layout-horizontal #traySign{
+body.dock-active.dock-layout-horizontal #tray,
+body.dock-active.dock-layout-horizontal .trayx{
   width:min(calc(100vw - 16px),520px);
   height:76px;
   max-height:76px;
   flex-direction:row;
-  justify-content:flex-start;
+  align-items:center;
   overflow-x:auto;
   overflow-y:hidden;
   touch-action:pan-x;
   padding:5px
 }
-body.tray-sign.sign-layout-horizontal:not(.sign-dock-bottom) #traySign{
+body.dock-active.dock-layout-horizontal:not(.dock-edge-bottom) #tray,
+body.dock-active.dock-layout-horizontal:not(.dock-edge-bottom) .trayx{
   width:min(calc(100vw - 16px),320px)
 }
-body.tray-sign.sign-layout-vertical #traySign .tb{width:58px;height:49px}
-body.tray-sign.sign-layout-horizontal #traySign .tb{width:58px;height:58px}
-body.tray-sign.sign-layout-vertical #traySign .tray-sign-actions{flex-direction:column}
-body.tray-sign.sign-layout-horizontal #traySign .tray-sign-actions{
+body.dock-active #tray .ib,body.dock-active .trayx .tb{
+  width:58px;
+  height:49px;
+  min-height:49px;
+  flex:none;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+  padding:3px 2px;
+  border-radius:0;
+  font-size:9px;
+  line-height:1.1;
+  white-space:nowrap
+}
+body.dock-active.dock-layout-horizontal #tray .ib,
+body.dock-active.dock-layout-horizontal .trayx .tb{height:58px;min-height:58px}
+body.dock-active #tray .ib .ic,body.dock-active .trayx .tb .ic{width:18px;height:18px}
+body.dock-active #tray .ib span,body.dock-active .trayx .tb span{
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis
+}
+body.dock-active .trayx .tb.on{color:var(--gold);background:var(--gold-soft)}
+.dock-actions{display:none}
+body.dock-active .dock-actions{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  width:100%;
+  flex:none;
+  margin-top:4px;
+  padding-top:5px;
+  border-top:1px solid var(--menu-outline)
+}
+body.dock-active .dock-actions .tb{
+  width:58px;
+  height:49px;
+  min-height:49px;
+  flex:none;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+  padding:3px 2px;
+  font-size:9px;
+  line-height:1.1;
+  white-space:nowrap
+}
+body.dock-active .dock-actions .tb .ic{width:18px;height:18px}
+body.dock-active .dock-actions .tb span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+body.dock-active.dock-layout-horizontal .dock-actions .tb{height:58px;min-height:58px}
+body.dock-active .dock-actions .tb.dock-drag{cursor:grab;touch-action:none}
+body.dock-active .dock-actions .tb.dock-drag:active{cursor:grabbing}
+body.dock-active.dock-layout-horizontal .dock-actions{
   flex-direction:row;
   width:auto;
   margin:0 0 0 4px;
@@ -547,8 +541,117 @@ body.tray-sign.sign-layout-horizontal #traySign .tray-sign-actions{
   border-top:0;
   border-left:1px solid var(--menu-outline)
 }
-body.tray-sign #traySign{pointer-events:auto;border-radius:0;box-shadow:none}
-#traySign .tray-sign-actions{pointer-events:auto}
+body.dock-active.dock-layout-vertical #tray,
+body.dock-active.dock-layout-vertical .trayx{
+  height:calc(100vh - var(--popup-top) - var(--popup-bottom))
+}
+body.dock-active #signContextSegment{
+  display:flex;
+  flex:none;
+  width:100%;
+  align-self:stretch;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  padding:0 0 6px;
+  border-bottom:1px solid var(--menu-outline);
+  background:transparent
+}
+body.dock-active #signContextSegment #ctx{
+  display:flex;
+  width:auto;
+  min-width:0;
+  min-height:0;
+  flex:none;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  overflow:visible;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  background:transparent;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  padding:0
+}
+body.dock-active #signContextSegment #fontbar{
+  width:auto;
+  min-width:0;
+  max-width:100%;
+  min-height:0;
+  flex:none;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  padding:6px 0 0;
+  border:0;
+  border-top:1px solid var(--menu-outline);
+  border-radius:0;
+  box-shadow:none;
+  background:transparent;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  overflow:visible
+}
+body.dock-active #fontSel{width:58px;max-width:100%;padding:0 2px;font-size:11px}
+body.dock-active #signContextSegment #fontbar .ib{width:44px;height:40px;flex:none;padding:0}
+body.dock-active #signerAssign{width:58px;flex-direction:column;padding:4px 0}
+body.dock-active #sigSigner{width:58px}
+body.dock-active.dock-layout-horizontal #signContextSegment{
+  width:auto;
+  height:100%;
+  flex-direction:row;
+  align-items:center;
+  gap:4px;
+  margin-right:4px;
+  padding:0 5px;
+  border-right:1px solid var(--menu-outline);
+  border-bottom:0
+}
+body.dock-active.dock-layout-horizontal #signContextSegment #ctx{
+  flex-direction:row;
+  align-items:center;
+  gap:4px
+}
+body.dock-active.dock-layout-horizontal #signContextSegment #fontbar{
+  flex-direction:row;
+  align-items:center;
+  gap:2px;
+  height:100%;
+  margin-left:4px;
+  padding:0 6px;
+  border-top:0;
+  border-left:1px solid var(--menu-outline)
+}
+body.dock-active.dock-layout-horizontal #signContextSegment #fontbar .ib{width:40px;height:40px;flex:none}
+body.dock-active.dock-layout-horizontal #signerAssign{flex-direction:row;min-width:118px;height:100%}
+body.dock-active.dock-layout-horizontal #sigSigner{width:68px}
+body.dock-active #ctxClose,body.dock-active #fontbarClose{display:none!important}
+body.dock-active #traySign{background:var(--menu-surface);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+body.dock-active .tray-close{
+  position:sticky;
+  top:0;
+  left:0;
+  z-index:6;
+  width:58px;
+  height:49px;
+  min-height:49px;
+  align-self:center;
+  flex:none;
+  margin:0 4px 0 0
+}
+body.dock-active.dock-layout-horizontal .tray-close{height:58px;min-height:58px}
+body.dock-active #tray .tray-close{width:58px!important;height:49px!important}
+body.dock-active.dock-layout-horizontal #tray .tray-close{height:58px!important}
+body.dock-active.dock-layout-horizontal #signClose{left:0;right:auto}
+body.dock-active .dock-actions{pointer-events:auto}
+@supports (height:100dvh){
+  body.dock-active.dock-layout-vertical #tray,
+  body.dock-active.dock-layout-vertical .trayx{
+    height:calc(100dvh - var(--popup-top) - var(--popup-bottom))
+  }
+}
 #menu{left:0;padding:8px}
 #pagesPanel,#sendPanel{overflow:hidden}
 #pagesPanel header,#sendPanel header{flex:none}
@@ -558,9 +661,6 @@ body.tray-sign #traySign{pointer-events:auto;border-radius:0;box-shadow:none}
 .dlg{max-height:calc(100vh - var(--popup-top) - var(--popup-bottom));overflow-y:auto}
 @supports (height:100dvh){
   .dlg{max-height:calc(100dvh - var(--popup-top) - var(--popup-bottom))}
-  body.tray-sign.sign-layout-vertical #traySign{
-    height:calc(100dvh - var(--popup-top) - var(--popup-bottom))
-  }
 }
 .popup-x{
   display:grid;
@@ -604,100 +704,7 @@ body.tray-sign #traySign{pointer-events:auto;border-radius:0;box-shadow:none}
 #pagesPanel header span,#sendPanel header span{display:flex;align-items:center;gap:6px}
 #pagesPanel header strong,#sendPanel header strong{flex:1;min-width:0}
 #fontbarClose,#ctxClose{position:sticky;right:0;z-index:4;background:rgba(26,24,22,.96)}
-#signClose{position:sticky;top:0;left:0;z-index:6;background:rgba(26,24,22,.96)}
-body.tray-sign.sign-layout-horizontal #signClose{left:0;right:auto;margin-right:4px}
-body.tray-sign #ctxClose{display:none!important}
 body.tray-sign #sigSigner{display:block}
-body.tray-sign #traySign{background:var(--menu-surface);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-body.tray-sign #signContextSegment{
-  display:flex;
-  flex:none;
-  background:transparent
-}
-body.tray-sign #signContextSegment #ctx{
-  display:flex;
-  width:auto;
-  min-height:0;
-  flex:none;
-  overflow:visible;
-  border:0;
-  border-radius:0;
-  box-shadow:none;
-  background:transparent;
-  backdrop-filter:none;
-  -webkit-backdrop-filter:none;
-  padding:0
-}
-body.tray-sign #signContextSegment #fontbar{
-  width:auto;
-  min-width:0;
-  max-width:100%;
-  min-height:0;
-  flex:none;
-  border:0;
-  border-radius:0;
-  box-shadow:none;
-  background:transparent;
-  backdrop-filter:none;
-  -webkit-backdrop-filter:none;
-  overflow:visible
-}
-body.tray-sign #signContextSegment #fontbarClose{display:none!important}
-body.tray-sign.sign-layout-vertical #signContextSegment{
-  align-self:stretch;
-  flex-direction:column;
-  align-items:center;
-  gap:4px;
-  padding:0 0 6px;
-  border-bottom:1px solid var(--menu-outline)
-}
-body.tray-sign.sign-layout-vertical #signContextSegment #ctx{
-  flex-direction:column;
-  align-items:center;
-  gap:4px
-}
-body.tray-sign.sign-layout-vertical #signContextSegment #fontbar{
-  flex-direction:column;
-  align-items:center;
-  gap:4px;
-  padding:6px 0 0;
-  border-top:1px solid var(--menu-outline)
-}
-body.tray-sign.sign-layout-vertical #fontSel{width:58px;max-width:100%;padding:0 2px;font-size:11px}
-body.tray-sign.sign-layout-vertical #signContextSegment #fontbar .ib{width:44px;height:40px;flex:none;padding:0}
-body.tray-sign.sign-layout-vertical #signerAssign{
-  width:58px;
-  flex-direction:column;
-  padding:4px 0
-}
-body.tray-sign.sign-layout-vertical #sigSigner{width:58px}
-body.tray-sign.sign-layout-horizontal #signContextSegment{
-  left:58px;
-  flex-direction:row;
-  align-items:center;
-  gap:4px;
-  height:100%;
-  margin-right:4px;
-  padding:0 5px;
-  border-right:1px solid var(--menu-outline)
-}
-body.tray-sign.sign-layout-horizontal #signContextSegment #ctx{
-  flex-direction:row;
-  align-items:center;
-  gap:4px
-}
-body.tray-sign.sign-layout-horizontal #signContextSegment #fontbar{
-  flex-direction:row;
-  align-items:center;
-  gap:2px;
-  height:100%;
-  margin-left:4px;
-  padding:0 6px;
-  border-left:1px solid var(--menu-outline)
-}
-body.tray-sign.sign-layout-horizontal #signContextSegment #fontbar .ib{width:40px;height:40px;flex:none}
-body.tray-sign.sign-layout-horizontal #signerAssign{flex-direction:row;min-width:118px;height:100%}
-body.tray-sign.sign-layout-horizontal #sigSigner{width:68px}
 #tray,#ctx,.trayx,#fontbar{
   color:var(--menu-text);
   background:var(--menu-surface);
