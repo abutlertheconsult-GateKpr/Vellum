@@ -10,7 +10,7 @@ App.sign = {
     if (!password) return '';
     if (password.length < 4) return `Too short: ${password.length} characters after spaces and dashes are ignored; use at least 4.`;
     if (password.length > 32) return `Too long: ${password.length} characters after spaces and dashes are ignored; use 32 or fewer.`;
-    if (!/^[A-Za-z0-9]+$/.test(password)) return 'Use letters and numbers only; spaces and dashes are ignored.';
+    if (!CodeLock.valid(password)) return 'Use letters and numbers only; spaces and dashes are ignored.';
     return '';
   },
   validatePasswords() {
@@ -33,7 +33,7 @@ App.sign = {
       message.classList.remove('error');
       delete message.dataset.passwordError;
     }
-    if (!this.generating && !sendGo.hidden) sendGo.disabled = false;
+    sendGo.disabled = this.generating || sendGo.hidden;
     return true;
   },
   moveInlineTools(docked) {

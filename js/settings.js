@@ -62,6 +62,15 @@ App.settings = {
       if (this.touch && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return p.name; }
       const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = p.name; a.click(); return p.name;
     });
+    $('saveLibrary').onclick = async () => {
+      const button = $('saveLibrary');
+      button.disabled = true;
+      try {
+        if (await App.library.saveCurrent()) $('saveDlg').close();
+      } finally {
+        button.disabled = !!(App.sec.user || App.sec.owner);
+      }
+    };
   },
 
   // Opens the Save box. The PDF is built first so the buttons can act right away.
@@ -82,6 +91,9 @@ App.settings = {
     if (this.folder) $('saveHere').textContent = 'Save to “' + this.folder.name + '”';
     $('saveBrowse').hidden = !(this.hasSaveAs || this.hasDir);
     $('saveShare').textContent = this.touch && navigator.canShare ? 'Share or save to Files' : 'Download';
+    $('saveLibrary').hidden = !App.pdf;
+    $('saveLibrary').disabled = !!(App.sec.user || App.sec.owner);
+    $('saveLibraryNote').hidden = !(App.sec.user || App.sec.owner);
     $('saveDlg').showModal();
   },
 
@@ -98,6 +110,8 @@ App.settings = {
     $('saveHere').hidden = !(this.folder && this.hasDir); if (this.folder) $('saveHere').textContent = 'Save to “' + this.folder.name + '”';
     $('saveBrowse').hidden = !(this.hasSaveAs || this.hasDir);
     $('saveShare').textContent = this.touch && navigator.canShare ? 'Share or save to Files' : 'Download';
+    $('saveLibrary').hidden = true;
+    $('saveLibraryNote').hidden = true;
     $('saveDlg').showModal();
   },
 

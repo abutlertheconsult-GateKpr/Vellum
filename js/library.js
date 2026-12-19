@@ -2,8 +2,8 @@ App.library = {
   async list() { return (await App.store.get('library:index')) || []; },
 
   async saveCurrent() {
-    if (!App.pdf) return App.settings.toast('Open a PDF first.');
-    if (App.sec.user || App.sec.owner) return App.settings.toast('Remove the password before saving this document to your library.');
+    if (!App.pdf) { App.settings.toast('Open a PDF first.'); return false; }
+    if (App.sec.user || App.sec.owner) { App.settings.toast('Remove the password before saving this document to your library.'); return false; }
     try {
       await App.designer.bake();
       const id = App.tools.uid() + Date.now().toString(36), items = await this.list();
@@ -16,7 +16,8 @@ App.library = {
       try { await App.store.markSaved(); } catch (e) { statusError = e.message; }
       await this.paint();
       App.settings.toast(statusError ? 'Saved to your library, but couldn’t update resume status: ' + statusError : 'Saved to your library on this device.');
-    } catch (e) { App.settings.toast('Couldn’t save to your library: ' + e.message); }
+      return true;
+    } catch (e) { App.settings.toast('Couldn’t save to your library: ' + e.message); return false; }
   },
 
   async open(id) {
