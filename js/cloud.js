@@ -43,9 +43,13 @@ App.cloud = {
   toB64(u) { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); },
   fromB64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; },
   linkUrl(t) { const u = new URL('sign.html', location.href); u.search = ''; u.hash = ''; u.searchParams.set('t', t); return u.href; },
+  validExpiryDays(value) {
+    const days = Number(value), expiresAt = Date.now() + days * 864e5, date = new Date(expiresAt);
+    return Number.isSafeInteger(days) && days > 0 && !Number.isNaN(date.getTime()) && date.getUTCFullYear() <= 9999;
+  },
 
   async createRequest({ name, signers, boxes, copyAllowed, expiryDays = 14 }) {
-    if (![7, 14, 30].includes(Number(expiryDays))) throw new Error('Choose a link expiry of 7, 14, or 30 days.');
+    if (!this.validExpiryDays(expiryDays)) throw new Error('Enter a whole number of days (at least 1) within the supported date range.');
     expiryDays = Number(expiryDays);
     if (!Array.isArray(signers) || !signers.length || signers.some(s => s.password && !CodeLock.valid(s.password))) throw new Error('A signer password must be 4–32 letters or numbers.');
     const u = await this.requireUser();
@@ -124,7 +128,8 @@ App.cloud = {
     this.mail = l; const first = (l.name || '').split(' ')[0] || 'there';
     this.mailLinkSent = false;
     $('mTo').value = l.email || ''; $('mTo').readOnly = false; $('mSubj').value = `Please sign: ${l.docName}`;
-    $('mBody').value = `Hi ${first},\n\nPlease review and sign “${l.docName}”.\n\n[link]\n\nThe link works once and expires in ${l.expiryDays || 14} days.\n\nThank you,\n${l.ownerEmail || ''}`;
+    const days = l.expiryDays || 14;
+    $('mBody').value = `Hi ${first},\n\nPlease review and sign “${l.docName}”.\n\n[link]\n\nThe link works once and expires in ${days} ${days === 1 ? 'day' : 'days'}.\n\nThank you,\n${l.ownerEmail || ''}`;
     $('mMsg').textContent = this.emailReady() ? '' : 'Email isn’t set up yet (see EMAIL-SETUP.md). You can still use your email app; protected requests need two separate drafts.';
     $('mSend').disabled = false; $('mailDlg').showModal();
   },
@@ -178,7 +183,7 @@ App.cloud = {
     const bytes = this.fromB64(parts.join(''));
     if (bytes.length > 6e6) throw new Error('This file is too large to send (limit about 6 MB).');
 
-    const expiryDays = [7, 14, 30].includes(Number(l.expiryDays)) ? Number(l.expiryDays) : 14;
+    const expiryDays = this.validExpiryDays(l.expiryDays) ? Number(l.expiryDays) : 14;
     const secured = password ? await CodeLock.encrypt(bytes, password) : { bytes, meta: null };
     const b64 = this.toB64(secured.bytes), linkParts = [];
     for (let i = 0; i < b64.length; i += this.CHUNK) linkParts.push(b64.slice(i, i + this.CHUNK));

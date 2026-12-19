@@ -149,6 +149,8 @@ App.tools = {
   edit(n, id) {
     const el = this.layers[n].querySelector(`[data-id="${id}"]`);
     if (!el || !['text', 'note'].includes(el.dataset.type)) return;
+    const grip = el.querySelector('.grip');
+    if (grip) grip.remove();
     el.contentEditable = 'true';
     el.onblur = () => {
       const a = this.find(n, id);

@@ -13,6 +13,9 @@ App.sign = {
     if (!CodeLock.valid(password)) return 'Use letters and numbers only; spaces and dashes are ignored.';
     return '';
   },
+  expiryProblem() {
+    return App.cloud.validExpiryDays($('sendExpiry').value) ? '' : 'Enter a whole number of days (at least 1) within the supported date range.';
+  },
   validatePasswords() {
     const inputs = [...$('sendRows').querySelectorAll('[data-f=password]')];
     const invalid = inputs.map(input => ({
@@ -20,18 +23,21 @@ App.sign = {
       name: document.querySelector(`[data-no="${input.dataset.no}"][data-f=name]`).value.trim() || `Signer ${input.dataset.no}`,
       problem: this.passwordProblem(input.value)
     })).find(item => item.problem);
+    const expiryProblem = this.expiryProblem();
     const message = $('sendMsg'), sendGo = $('sendGo');
-    if (invalid) {
-      message.textContent = `${invalid.name}: ${invalid.problem}`;
+    if (invalid || expiryProblem) {
+      message.textContent = invalid ? `${invalid.name}: ${invalid.problem}` : expiryProblem;
       message.classList.add('error');
-      message.dataset.passwordError = 'true';
+      message.dataset.validationError = 'true';
       sendGo.disabled = true;
       return false;
     }
-    if (message.dataset.passwordError === 'true') {
-      message.textContent = '';
+    if (message.dataset.validationError === 'true') {
+      message.textContent = this.pending && this.pending.dirty
+        ? 'Document, signer details or link settings changed. Regenerate the links before sending or copying them.'
+        : '';
       message.classList.remove('error');
-      delete message.dataset.passwordError;
+      delete message.dataset.validationError;
     }
     sendGo.disabled = this.generating || sendGo.hidden;
     return true;
@@ -46,7 +52,8 @@ App.sign = {
     if (!this.pending) return;
     this.pending.dirty = true;
     $('sendOut').querySelectorAll('button').forEach(button => { button.disabled = true; });
-    if ($('sendMsg').dataset.passwordError !== 'true') $('sendMsg').textContent = 'Details or document changed. Regenerate the links before sending or copying them.';
+    if ($('sendMsg').dataset.validationError !== 'true') $('sendMsg').textContent = 'Document, signer details or link settings changed. Regenerate the links before sending or copying them.';
+    this.validatePasswords();
   },
   moveInlineTools(docked) {
     const context = $('ctx'), fontbar = $('fontbar');
@@ -153,7 +160,7 @@ App.sign = {
     </section>`;
     }).join('');
     this.generating = false;
-    $('sendMsg').textContent = ''; $('sendMsg').classList.remove('error'); delete $('sendMsg').dataset.passwordError;
+    $('sendMsg').textContent = ''; $('sendMsg').classList.remove('error'); delete $('sendMsg').dataset.validationError;
     $('sendCopyOk').checked = previous ? previous.copyAllowed : false;
     $('sendExpiry').value = String(previous ? previous.expiryDays : 14);
     $('sendCopyRow').hidden = false; $('sendGo').hidden = false; $('sendGo').disabled = false;
@@ -161,8 +168,8 @@ App.sign = {
     if (previous) {
       this.renderLinks(previous.links, previous.dirty);
       $('sendMsg').textContent = previous.dirty
-        ? 'Details or document changed. Regenerate the links before sending or copying them.'
-        : 'Links are ready. If you change the document or signer details before emailing, regenerate links first.';
+        ? 'Document, signer details or link settings changed. Regenerate the links before sending or copying them.'
+        : 'Links are ready. If you change the document, signer details or link settings before emailing, regenerate links first.';
     } else {
       this.links = [];
       $('sendOut').innerHTML = '';
@@ -176,13 +183,14 @@ App.sign = {
     if (!this.validatePasswords()) {
       const input = [...$('sendRows').querySelectorAll('[data-f=password]')].find(field => this.passwordProblem(field.value));
       if (input) input.focus();
+      else $('sendExpiry').focus();
       return;
     }
     const nos = [...new Set(this.all().filter(([, a]) => !a.img).map(([, a]) => a.signer || 1))].sort();
     const signers = nos.map(no => ({ no, name: document.querySelector(`[data-no="${no}"][data-f=name]`).value.trim() || 'Signer ' + no, email: document.querySelector(`[data-no="${no}"][data-f=email]`).value.trim(), password: CodeLock.norm(document.querySelector(`[data-no="${no}"][data-f=password]`).value) }));
-    const expiryDays = +$('sendExpiry').value, copyAllowed = $('sendCopyOk').checked;
+    const expiryDays = Number($('sendExpiry').value), copyAllowed = $('sendCopyOk').checked;
     this.generating = true;
-    $('sendGo').disabled = true; $('sendMsg').classList.remove('error'); delete $('sendMsg').dataset.passwordError; $('sendMsg').textContent = 'Creating links…';
+    $('sendGo').disabled = true; $('sendMsg').classList.remove('error'); delete $('sendMsg').dataset.validationError; $('sendMsg').textContent = 'Creating links…';
     try {
       const links = await App.cloud.createRequest({ name: App.name, signers, boxes: this.all().filter(([, a]) => !a.img), copyAllowed, expiryDays });
       const next = { links, signers, expiryDays, copyAllowed, documentName: App.name, documentBytes: App.bytes, revision: App.editRevision, dirty: false, unretired: [] };
@@ -202,12 +210,13 @@ App.sign = {
       }
       this.pending = next;
       this.renderLinks(links);
-      $('sendMsg').textContent = `Links are ready and expire in ${links[0].expiryDays} days. If you change the document or signer details before emailing, regenerate links first.`;
+      const days = links[0].expiryDays;
+      $('sendMsg').textContent = `Links are ready. They expire in ${days} ${days === 1 ? 'day' : 'days'}. If you change the document, signer details or link settings before emailing, regenerate links first.`;
       $('sendGo').textContent = 'Regenerate links';
       $('sendGo').hidden = false;
       $('sendCopyRow').hidden = false;
     } catch (e) { $('sendMsg').textContent = e.message === 'cancelled' ? 'Sign in to send.' : e.message; $('sendMsg').classList.add('error'); $('sendGo').disabled = false; }
-    finally { this.generating = false; }
+    finally { this.generating = false; this.validatePasswords(); }
   }
 };
 $('sigFind').onclick = () => App.sign.detect();
@@ -226,7 +235,7 @@ $('sendRows').addEventListener('input', e => {
   if (e.target.matches('[data-f=password]')) App.sign.validatePasswords();
   if (e.target.matches('[data-f=name],[data-f=email],[data-f=password]')) App.sign.markLinksDirty();
 });
-$('sendExpiry').onchange = () => App.sign.markLinksDirty();
+$('sendExpiry').oninput = () => { App.sign.markLinksDirty(); App.sign.validatePasswords(); };
 $('sendCopyOk').onchange = () => App.sign.markLinksDirty();
 $('sendOut').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;

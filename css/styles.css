@@ -316,9 +316,10 @@ body.tray-sign #signerAssign{display:flex}
 #sendDlg .lrow{gap:12px}
 #sendDlg .lrow>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #sendDlg .lrow div{flex:none}
-#sendDlg .expiry-row{display:flex;align-items:center;gap:12px;margin:10px 0}
+#sendDlg .expiry-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:10px 0}
 #sendDlg .expiry-row label{flex:none;margin:0;color:var(--text);font-weight:600}
-#sendExpiry{width:auto;min-width:140px;margin:0}
+#sendExpiry{flex:0 0 96px;width:96px;min-width:0;margin:0;text-align:center}
+#sendDlg .expiry-unit{color:var(--mute)}
 .rqrow .rqaudit{display:block;color:var(--mute);font-size:.77rem;line-height:1.35}
 
 /* password dialog */
@@ -714,6 +715,11 @@ body.dock-active .dock-actions{pointer-events:auto}
   margin-bottom:-40px
 }
 .dlg h2{padding-right:44px}
+#sendDlg[open]{display:grid;grid-template-columns:minmax(0,1fr) 42px;column-gap:10px}
+#sendDlg[open]>.popup-x{position:static;grid-column:2;grid-row:1;float:none;margin:0}
+#sendDlg[open]>h2{grid-column:1;grid-row:1;padding-right:0}
+#sendDlg[open]>*:not(.popup-x):not(h2){grid-column:1/-1;min-width:0}
+#sendDlg .send-signers{display:grid;gap:12px;margin-top:12px}
 #pagesPanel header span,#sendPanel header span{display:flex;align-items:center;gap:6px}
 #pagesPanel header strong,#sendPanel header strong{flex:1;min-width:0}
 #fontbarClose,#ctxClose{position:sticky;right:0;z-index:4;background:rgba(26,24,22,.96)}

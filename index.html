@@ -307,7 +307,7 @@
   <h2>Send for signatures</h2>
   <p class="note">A password is optional for each signer. If you add one, the signer must enter it to open the document, and emailing the link sends a separate password email. Both stop working when the link expires.</p>
   <div id="sendRows" class="send-signers"></div>
-  <div class="expiry-row"><label for="sendExpiry">Link expires</label><select id="sendExpiry"><option value="7">In 7 days</option><option value="14" selected>In 14 days</option><option value="30">In 30 days</option></select></div>
+  <div class="expiry-row"><label for="sendExpiry">Expires in</label><input id="sendExpiry" type="number" min="1" step="1" value="14" inputmode="numeric" required><span class="expiry-unit">days</span></div>
   <label id="sendCopyRow"><input type="checkbox" id="sendCopyOk"> Let signers ask for a signed copy afterwards</label>
   <div id="sendOut"></div>
   <p id="sendMsg" class="note" role="status" aria-live="polite"></p>
