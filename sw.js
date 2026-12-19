@@ -1,5 +1,5 @@
 // Internal offline cache revision; the user-facing release version is controlled in version.json.
-const CACHE = 'vellum-v30';
+const CACHE = 'vellum-v31';
 const APP_CACHE_PREFIX = 'vellum-v';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'css/styles.css', 'js/search.js', 'js/library.js', 'js/popups.js',
   'js/state.js', 'js/storage.js', 'js/viewer.js', 'js/tools.js', 'js/export.js', 'js/forms.js', 'js/fonts.js', 'js/security.js', 'js/designer.js', 'js/nav.js', 'js/copy.js', 'copy.html', 'js/history.js', 'js/templates.js', 'js/backup.js', 'js/sigpad.js', 'js/signprep.js', 'js/cloud.js', 'js/home.js', 'js/firebase-config.js', 'js/signer.js', 'sign.html','js/lock.js', 'css/sigpad.css', 'css/signer.css', 'js/images.js', 'js/pages.js', 'js/textstyle.js', 'js/settings.js', 'js/gestures.js', 'js/app.js', 'js/update.js',

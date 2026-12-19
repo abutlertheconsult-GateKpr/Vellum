@@ -156,10 +156,13 @@
     <button class="ib" id="italBtn" aria-label="Italic"><i>I</i></button>
     <button class="ib" id="sizeDn" aria-label="Smaller text">A−</button>
     <button class="ib" id="sizeUp" aria-label="Bigger text">A+</button>
+    <select id="textAlign" aria-label="Text alignment"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select>
+    <button class="ib text-outline-toggle" id="textOutline" aria-label="Toggle text box outline" aria-pressed="false">Outline</button>
     <button class="ib popup-x" id="fontbarClose" aria-label="Close text tools"><svg class="ic"><use href="#i-close"/></svg></button>
   </div>
   <div id="ctx">
     <label class="ib" title="Colour"><input type="color" id="color" value="#d92d20"></label>
+    <label class="shape-width" id="shapeWidthControl"><span>Weight</span><input id="shapeWidth" type="range" min="1" max="10" step="1" value="2" aria-label="Shape outline weight"><output id="shapeWidthLabel">2 pt</output></label>
     <div id="signerAssign" class="signer-assign"><span>Assign</span><select id="sigSigner" aria-label="Assign selected and new boxes to a signer" title="Assign selected and new boxes to a signer"><option value="1">S1</option><option value="2">S2</option><option value="3">S3</option><option value="4">S4</option></select></div>
     <button class="ib" id="editLink" aria-label="Edit link"><svg class="ic"><use href="#i-link"/></svg></button>
     <button class="ib" id="editTextBtn" title="Edit text" aria-label="Edit text"><svg class="ic"><use href="#i-text"/></svg></button>

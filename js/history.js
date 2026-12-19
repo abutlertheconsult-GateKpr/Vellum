@@ -20,7 +20,7 @@ App.history = {
     const s = this.stack[j], fieldsChanged = s.f !== this.stack[this.i].f, pages = $('pages'), y = pages.scrollTop;
     this.busy = true; this.i = j;
     App.annots = JSON.parse(s.a); App.fields = JSON.parse(s.f); App.selected = null;
-    document.body.classList.remove('has-sel', 'has-text', 'has-link', 'has-sig');
+    document.body.classList.remove('has-sel', 'has-text', 'has-link', 'has-sig', 'has-shape');
     if (fieldsChanged) { await App.viewer.render(); pages.scrollTop = y; } else App.nav.redraw();
     this.busy = false; App.store.saveSoon(); this.paint();
   },

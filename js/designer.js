@@ -77,7 +77,7 @@ App.designer = {
     }
     try { App.rules.save(doc, rules); } catch (e) {}
     for (const k of Object.keys(App.annots)) App.annots[k] = App.annots[k].filter(a => a.type !== 'field');
-    App.selected = null; document.body.classList.remove('has-sel', 'has-text', 'has-link');
+    App.selected = null; document.body.classList.remove('has-sel', 'has-text', 'has-link', 'has-shape');
     App.clean(doc);
     await App.viewer.reload(await doc.save());
     App.store.saveSoon();

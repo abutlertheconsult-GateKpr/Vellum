@@ -111,7 +111,8 @@ body:is([data-tool=text],[data-tool=highlight],[data-tool=rect],[data-tool=ellip
 .ann.highlight{opacity:.38;mix-blend-mode:multiply}
 .ann.rect{border:2px solid}
 .ann.ellipse{border:2px solid;border-radius:50%}
-.ann.text{padding:2px;white-space:pre-wrap;overflow-wrap:anywhere;font-family:Helvetica,Arial,sans-serif;line-height:1.2;cursor:move}
+.ann.text{box-sizing:border-box;padding:2px;white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:top;text-align:left;font-family:Helvetica,Arial,sans-serif;line-height:1.2;cursor:move}
+.ann.text.outlined{border:1px solid currentColor}
 .ann.text[contenteditable=true]{cursor:text;outline:2px solid var(--gold);background:rgba(255,255,255,.75)}
 .ann.arrow{inset:0;width:100%;height:100%;pointer-events:none}
 .ann.arrow line{pointer-events:none}
@@ -161,8 +162,14 @@ button.fld.radio.on::after{clip-path:circle(50%)}
   border:1px solid var(--line);border-radius:22px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
 body[data-tool=text] #fontbar,.has-text #fontbar{display:flex}
 #fontbar .ib{font:600 15px system-ui,sans-serif;width:40px}
-#fontSel{font:inherit;height:40px;padding:0 10px;color:var(--text);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px}
-#fontSel option{color:#111}
+#fontSel,#textAlign{font:inherit;height:40px;padding:0 10px;color:var(--text);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px}
+#fontSel option,#textAlign option{color:#111}
+#fontbar .ib.text-outline-toggle{width:72px;font-size:12px}
+.shape-width{display:none;align-items:center;gap:6px;padding:0 8px;color:var(--menu-text);font-size:12px;white-space:nowrap}
+.shape-width input{width:72px;margin:0;accent-color:var(--gold)}
+.shape-width output{min-width:28px;text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+body:is([data-tool=rect],[data-tool=ellipse],[data-tool=arrow]) #shapeWidthControl,
+body.has-shape #shapeWidthControl{display:flex}
 @media (max-width:420px){.tab{font-size:10px;padding:7px 0}}
 
 /* links, buttons, images, pages */
@@ -174,7 +181,7 @@ body[data-tool=text] #fontbar,.has-text #fontbar{display:flex}
 .page{scroll-margin-top:70px}
 .trayx{display:none}
 .tb{display:flex;align-items:center;gap:8px;padding:10px 14px;border:0;border-radius:16px;background:none;color:var(--text);font:inherit;font-size:13px;cursor:pointer}
-.tb.on{color:var(--gold);background:var(--gold-soft)}
+.tb.on{color:var(--gold);background:var(--gold-soft);box-shadow:inset 0 0 0 1px rgba(212,180,131,.58)}
 #editLink{display:none}.has-link #editLink{display:grid}
 #open2,#newBlank{margin:0 4px 8px}
 #newBlank{font:inherit;letter-spacing:.08em;text-transform:uppercase;font-size:12px;color:var(--mute);background:none;border:1px solid var(--line);border-radius:99px;padding:14px 30px;cursor:pointer}
@@ -600,6 +607,7 @@ body.dock-active #signContextSegment #fontbar{
   overflow:visible
 }
 body.dock-active #fontSel{width:58px;max-width:100%;padding:0 2px;font-size:11px}
+body.dock-active #textAlign{width:64px;max-width:100%;padding:0 2px;font-size:11px}
 body.dock-active #signContextSegment #fontbar .ib{width:44px;height:40px;flex:none;padding:0}
 body.dock-active #signerAssign{width:58px;flex-direction:column;padding:4px 0}
 body.dock-active #sigSigner{width:58px}
@@ -729,7 +737,7 @@ body.tray-sign #sigSigner{display:block}
 }
 #ctx #del{color:#ff9b91}
 .signer-assign{color:var(--menu-text);font-weight:600}
-#sigSigner,#fontSel{
+#sigSigner,#fontSel,#textAlign{
   color:var(--menu-text);
   background-color:rgba(255,255,255,.08);
   border-color:var(--menu-outline)

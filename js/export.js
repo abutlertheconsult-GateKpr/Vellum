@@ -24,6 +24,36 @@ App.exporter = {
       if (opts.flatten) form.flatten();
     }
     const col = h => { const v = parseInt(h.slice(1), 16); return rgb((v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255); };
+    const wrapText = (text, font, size, maxWidth) => {
+      const lines = [];
+      const splitWord = word => {
+        const parts = []; let part = '';
+        for (const char of word) {
+          if (part && font.widthOfTextAtSize(part + char, size) > maxWidth) { parts.push(part); part = char; }
+          else part += char;
+        }
+        if (part) parts.push(part);
+        return parts;
+      };
+      for (const paragraph of text.split(/\r?\n/)) {
+        if (!paragraph) { lines.push(''); continue; }
+        let line = '';
+        for (const word of paragraph.split(/\s+/)) {
+          if (!word) continue;
+          if (line && font.widthOfTextAtSize(`${line} ${word}`, size) > maxWidth) {
+            lines.push(line);
+            line = '';
+          }
+          const parts = splitWord(word);
+          if (line && font.widthOfTextAtSize(`${line} ${parts[0]}`, size) <= maxWidth) line += ' ';
+          else if (line) { lines.push(line); line = ''; }
+          lines.push(...parts.slice(0, -1));
+          line += parts[parts.length - 1] || '';
+        }
+        lines.push(line);
+      }
+      return lines;
+    };
     const ctx = doc.context, { PDFName, PDFString } = PDFLib;
     const addLink = (pg, x, y, w, h, a) => { // makes the tappable link inside the saved PDF
       let act;
@@ -58,15 +88,25 @@ App.exporter = {
           continue;
         }
         if (a.type === 'highlight') pg.drawRectangle({ x: X, y: Y - h, width: w, height: h, color: c, opacity: .38 });
-        else if (a.type === 'rect') pg.drawRectangle({ x: X, y: Y - h, width: w, height: h, borderColor: c, borderWidth: 2 });
-        else if (a.type === 'ellipse') pg.drawEllipse({ x: X + w / 2, y: Y - h / 2, xScale: w / 2, yScale: h / 2, borderColor: c, borderWidth: 2 });
+        else if (a.type === 'rect') pg.drawRectangle({ x: X, y: Y - h, width: w, height: h, borderColor: c, borderWidth: a.strokeWidth || 2 });
+        else if (a.type === 'ellipse') pg.drawEllipse({ x: X + w / 2, y: Y - h / 2, xScale: w / 2, yScale: h / 2, borderColor: c, borderWidth: a.strokeWidth || 2 });
         else if (a.type === 'arrow') {
           const s = { x: X, y: Y }, e = { x: a.x2 * W, y: H - a.y2 * H }, ang = Math.atan2(e.y - s.y, e.x - s.x);
-          pg.drawLine({ start: s, end: e, thickness: 2, color: c });
-          [.5, -.5].forEach(d => pg.drawLine({ start: e, end: { x: e.x - 12 * Math.cos(ang + d), y: e.y - 12 * Math.sin(ang + d) }, thickness: 2, color: c }));
-        } else if (a.type === 'text' && a.text) {
-          const size = a.fs * W;
-          pg.drawText(a.text.replace(/[^\x00-\xFF]/g, '?'), { x: X + 2, y: Y - size - 1, size, font: await getFont(a), color: c, maxWidth: w - 4, lineHeight: size * 1.2 });
+          const thickness = a.strokeWidth || 2;
+          pg.drawLine({ start: s, end: e, thickness, color: c });
+          [.5, -.5].forEach(d => pg.drawLine({ start: e, end: { x: e.x - 12 * Math.cos(ang + d), y: e.y - 12 * Math.sin(ang + d) }, thickness, color: c }));
+        } else if (a.type === 'text') {
+          if (a.outline) pg.drawRectangle({ x: X, y: Y - h, width: w, height: h, borderColor: c, borderWidth: 1 });
+          if (!a.text) continue;
+          const size = a.fs * W, font = await getFont(a), maxWidth = Math.max(1, w - 4), lineHeight = size * 1.2;
+          const text = a.text.replace(/[^\x00-\xFF]/g, '?');
+          const lines = wrapText(text, font, size, maxWidth);
+          lines.forEach((line, i) => {
+            const lineWidth = font.widthOfTextAtSize(line, size);
+            const extra = Math.max(0, maxWidth - lineWidth);
+            const offset = a.align === 'center' ? extra / 2 : a.align === 'right' ? extra : 0;
+            pg.drawText(line, { x: X + 2 + offset, y: Y - size - 1 - i * lineHeight, size, font, color: c });
+          });
         }
       }
     }

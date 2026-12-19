@@ -25,9 +25,11 @@ window.vellumUpdateDockTabs = updateDockTabs;
 App.setTool = t => {
   App.tool = t;
   document.body.dataset.tool = t;
+  document.querySelectorAll('button[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
   $('shapesTab').classList.toggle('on', ['rect', 'ellipse', 'arrow'].includes(t));
   $('linkTab').classList.toggle('on', ['link', 'iconbtn'].includes(t));
   $('fieldTab').classList.toggle('on', t.startsWith('f-'));
+  App.tools.paintShapeWidth();
   updateDockTabs();
 };
 
@@ -295,7 +297,7 @@ App.closeDoc = async () => {
   if (App.pdf) await App.pdf.destroy();
   Object.assign(App, { pdf: null, bytes: null, annots: {}, fields: {}, selected: null, hasForms: false, name: 'document.pdf' });
   App.hasUnsavedWork = false;
-  document.body.classList.remove('has-sel', 'has-text');
+  document.body.classList.remove('has-sel', 'has-text', 'has-shape');
   document.body.classList.add('no-document');
   App.resetSec();
   App.history.reset();

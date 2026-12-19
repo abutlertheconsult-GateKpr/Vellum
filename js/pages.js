@@ -60,7 +60,7 @@ App.pages = {
     const bytes = await out.save(), na = {};
     order.forEach((o, i) => { if (o && App.annots[o]) na[i + 1] = App.annots[o]; });
     App.annots = na; App.selected = null;
-    document.body.classList.remove('has-sel', 'has-text', 'has-link');
+    document.body.classList.remove('has-sel', 'has-text', 'has-link', 'has-shape');
     await App.viewer.reload(bytes);
     App.nav.ensureEvery(); App.nav.redraw(); App.store.saveSoon();
   }

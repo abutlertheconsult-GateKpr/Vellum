@@ -35,6 +35,7 @@ App.tools = {
       }
       // drawing tools
       const a = { id: this.uid(), type: t, x: p.x, y: p.y, w: 0, h: 0, x2: p.x, y2: p.y, color: App.color };
+      if (['rect', 'ellipse', 'arrow'].includes(t)) a.strokeWidth = App.shapeWidth;
       if (t.startsWith('sig-')) { // a signature, initials or date box
         const k = t.slice(4);
         Object.assign(a, { type: 'sig', kind: k, w: k === 'initials' ? .13 : k === 'date' ? .2 : .3, h: k === 'initials' ? .04 : k === 'date' ? .03 : .045, signer: App.sign.currentSigner, img: null, text: '', color: '#d4b483' });
@@ -50,6 +51,7 @@ App.tools = {
         this.list(n).push(a); App.setTool('select'); this.select(n, a.id); this.draw(n); App.nav.edit(n, a, true); return;
       }
       if (t === 'text' || t === 'note') {
+        e.preventDefault();
         Object.assign(a, t === 'note' ? { w: .26, h: .14, fs: .02, text: '', color: '#ffd95a' } : { w: .3, h: .04, text: '', ...App.textStyle });
         this.list(n).push(a); this.select(n, a.id); App.setTool('select');
         this.edit(n, a.id); this.changed(); return;
@@ -104,6 +106,7 @@ App.tools = {
     document.body.classList.toggle('has-text', !!id && this.find(n, id).type === 'text');
     document.body.classList.toggle('has-link', !!id && ['link', 'iconbtn', 'field'].includes(this.find(n, id).type));
     document.body.classList.toggle('has-sig', !!id && this.find(n, id).type === 'sig');
+    document.body.classList.toggle('has-shape', !!id && ['rect', 'ellipse', 'arrow'].includes(this.find(n, id).type));
     document.body.classList.toggle('has-dup', !!id && ['text', 'note', 'rect', 'ellipse', 'arrow', 'highlight', 'image', 'field'].includes(this.find(n, id).type));
     document.body.classList.toggle('has-write', !!id && ['text', 'note'].includes(this.find(n, id).type));  
     if (id && this.find(n, id).type === 'sig') {
@@ -111,6 +114,7 @@ App.tools = {
       $('sigSigner').value = App.sign.currentSigner;
     }
     App.textPaint && App.textPaint();
+    this.paintShapeWidth();
     Object.keys(this.layers).forEach(k => this.draw(+k));
   },
 
@@ -120,7 +124,7 @@ App.tools = {
     const gone = this.find(n, id);
     if (gone && gone.every && gone.group) for (const k of Object.keys(App.annots)) App.annots[k] = App.annots[k].filter(a => a.group !== gone.group);
     else App.annots[n] = this.list(n).filter(a => a.id !== id);
-    App.selected = null; document.body.classList.remove('has-sel', 'has-text', 'has-link', 'has-sig'); Object.keys(this.layers).forEach(k => this.draw(+k)); this.changed();
+    App.selected = null; document.body.classList.remove('has-sel', 'has-text', 'has-link', 'has-sig', 'has-shape'); this.paintShapeWidth(); Object.keys(this.layers).forEach(k => this.draw(+k)); this.changed();
   },
 
   duplicate() { // copy the selected mark a little to the side, and select the copy
@@ -145,8 +149,15 @@ App.tools = {
   edit(n, id) {
     const el = this.layers[n].querySelector(`[data-id="${id}"]`);
     if (!el || !['text', 'note'].includes(el.dataset.type)) return;
-    el.contentEditable = 'true'; el.focus();
-    el.onblur = () => { this.find(n, id).text = el.innerText; el.contentEditable = 'false'; this.changed(); };
+    el.contentEditable = 'true';
+    el.onblur = () => {
+      const a = this.find(n, id);
+      a.text = el.innerText;
+      if (a.type === 'text') a.h = Math.max(a.h, el.offsetHeight / this.layers[n].clientHeight);
+      el.contentEditable = 'false';
+      this.draw(n); this.changed();
+    };
+    requestAnimationFrame(() => { if (el.isConnected && el.contentEditable === 'true') el.focus({ preventScroll: true }); });
   },
 
   draw(n) {
@@ -159,8 +170,9 @@ App.tools = {
       if (a.type === 'arrow') {
         el = document.createElementNS(ns, 'svg');
         const x1 = a.x * W, y1 = a.y * H, x2 = a.x2 * W, y2 = a.y2 * H, ang = Math.atan2(y2 - y1, x2 - x1);
-        const head = [.5, -.5].map(d => `<line x1="${x2}" y1="${y2}" x2="${x2 - 14 * Math.cos(ang + d)}" y2="${y2 - 14 * Math.sin(ang + d)}" stroke="${a.color}" stroke-width="3" stroke-linecap="round" style="pointer-events:none"/>`).join('');
-        el.innerHTML = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${a.color}" stroke-width="3" stroke-linecap="round" style="pointer-events:none"/>${head}<line class="hit" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+        const weight = (a.strokeWidth || 2) * App.scale;
+        const head = [.5, -.5].map(d => `<line x1="${x2}" y1="${y2}" x2="${x2 - 14 * Math.cos(ang + d)}" y2="${y2 - 14 * Math.sin(ang + d)}" stroke="${a.color}" stroke-width="${weight}" stroke-linecap="round" style="pointer-events:none"/>`).join('');
+        el.innerHTML = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${a.color}" stroke-width="${weight}" stroke-linecap="round" style="pointer-events:none"/>${head}<line class="hit" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
         el.setAttribute('class', 'ann arrow');
         el.addEventListener('pointerdown', e => { if (App.tool !== 'select') return; e.stopPropagation(); this.select(n, a.id); this.drag(layer, e, n, a.id, 'move', ev => { const r = layer.getBoundingClientRect(); return { x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height }; }); });
       } else {
@@ -175,13 +187,18 @@ App.tools = {
         }
         if (a.type === 'field') { el.classList.add('f-' + a.ftype); el.textContent = ['check', 'radio'].includes(a.ftype) ? '' : (a.name || 'field') + (a.ftype === 'drop' ? '  ▾' : a.ftype === 'date' ? '  ▦' : ''); }
         if (a.type === 'image') { const im = new Image(); im.src = a.src; im.draggable = false; el.appendChild(im); }
-        if (a.type === 'rect' || a.type === 'ellipse') el.style.borderColor = a.color;
+        if (a.type === 'rect' || a.type === 'ellipse') {
+          el.style.borderColor = a.color;
+          el.style.borderWidth = `${(a.strokeWidth || 2) * App.scale}px`;
+        }
         if (a.type === 'text' || a.type === 'note') {
           el.style.fontSize = a.fs * W + 'px'; el.textContent = a.text; el.ondblclick = () => this.edit(n, a.id);
           if (a.type === 'note') el.style.background = a.color;
           else {
             el.style.color = a.color; el.style.height = 'auto'; el.style.minHeight = a.h * 100 + '%';
             el.style.fontFamily = App.fonts[a.font || 'sans'].css;
+            el.style.textAlign = a.align || 'left';
+            el.classList.toggle('outlined', !!a.outline);
             if (a.bold) el.style.fontWeight = '700';
             if (a.italic) el.style.fontStyle = 'italic';
           }
@@ -196,3 +213,23 @@ App.tools = {
     }
   }
 };
+
+App.tools.paintShapeWidth = () => {
+  const selected = App.tool === 'select' && App.selected && App.tools.find(App.selected.n, App.selected.id);
+  const width = selected && ['rect', 'ellipse', 'arrow'].includes(selected.type) ? selected.strokeWidth : App.shapeWidth;
+  const value = Math.max(1, Math.min(10, Number(width) || 2));
+  $('shapeWidth').value = String(value);
+  $('shapeWidthLabel').textContent = `${value} pt`;
+};
+$('shapeWidth').oninput = e => {
+  const width = Number(e.target.value);
+  App.shapeWidth = width;
+  const selected = App.tool === 'select' && App.selected && App.tools.find(App.selected.n, App.selected.id);
+  if (selected && ['rect', 'ellipse', 'arrow'].includes(selected.type)) {
+    selected.strokeWidth = width;
+    App.tools.draw(App.selected.n);
+    App.tools.changed();
+  }
+  App.tools.paintShapeWidth();
+};
+App.tools.paintShapeWidth();

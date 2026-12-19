@@ -26,7 +26,7 @@ App.store = {
     return new Promise(ok => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); });
   },
   saveSoon({ markDirty = true } = {}) {
-    if (markDirty) App.hasUnsavedWork = true;
+    if (markDirty) { App.hasUnsavedWork = true; App.editRevision++; }
     App.history && App.history.touch();
     clearTimeout(this.t);
     if (App.sec && (App.sec.user || App.sec.owner)) {

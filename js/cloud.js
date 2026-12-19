@@ -68,9 +68,35 @@ App.cloud = {
       await db.collection('links').doc(tok).set({ ownerUid: u.uid, ownerEmail: u.email, reqId, docName: name, signerNo: s.no, signerName: s.name, signerEmail: s.email,
         boxes: mine, chunks: linkParts.length, locked, enc: secured.meta, copyAllowed: !!copyAllowed, used: false, createdAt: ts, expiryDays, expiresAt: firebase.firestore.Timestamp.fromMillis(Date.now() + expiryDays * 864e5) });
       await Promise.all(linkParts.map((p, i) => db.collection('links').doc(tok).collection('chunks').doc(String(i)).set({ i, data: p })));
-      out.push({ ...s, token: tok, url: this.linkUrl(tok), docName: name, ownerEmail: u.email, expiryDays });
+      out.push({ ...s, token: tok, url: this.linkUrl(tok), docName: name, ownerEmail: u.email, expiryDays, reqId, chunks: linkParts.length, requestChunks: parts.length });
     }
     return out;
+  },
+
+  async retireGeneratedLinks(links) {
+    if (!Array.isArray(links) || !links.length) return;
+    const requests = new Map();
+    for (const link of links) {
+      if (!link.token || !link.reqId || !Number.isInteger(link.chunks) || !Number.isInteger(link.requestChunks)) {
+        throw new Error('The previous links cannot be retired safely. They may still work.');
+      }
+      const count = requests.get(link.reqId);
+      if (count !== undefined && count !== link.requestChunks) throw new Error('The previous request data is inconsistent.');
+      requests.set(link.reqId, link.requestChunks);
+    }
+
+    const batch = this.db.batch();
+    for (const link of links) {
+      const ref = this.db.collection('links').doc(link.token);
+      for (let i = 0; i < link.chunks; i++) batch.delete(ref.collection('chunks').doc(String(i)));
+      batch.delete(ref);
+    }
+    for (const [reqId, chunks] of requests) {
+      const ref = this.db.collection('requests').doc(reqId);
+      for (let i = 0; i < chunks; i++) batch.delete(ref.collection('chunks').doc(String(i)));
+      batch.delete(ref);
+    }
+    await batch.commit();
   },
 
   // ----- Email, sent from inside Vellum through EmailJS (your Gmail) -----

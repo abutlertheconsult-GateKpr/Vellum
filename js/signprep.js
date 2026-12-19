@@ -1,7 +1,7 @@
 // Getting a document ready for signing: signature/initial/date boxes, finding "Signature ____" lines,
 // the "left to complete" counter, and the Send box.
 App.sign = {
-  currentSigner: 1, myName: '', generating: false,
+  currentSigner: 1, myName: '', generating: false, pending: null, links: [],
   signerColors: ['#d4b483', '#7cc4ff', '#9be38f', '#f29ec7'],
 
   all() { return Object.entries(App.annots).flatMap(([n, l]) => l.filter(a => a.type === 'sig').map(a => [+n, a])); },
@@ -35,6 +35,18 @@ App.sign = {
     }
     sendGo.disabled = this.generating || sendGo.hidden;
     return true;
+  },
+  renderLinks(links, disabled = false) {
+    this.links = App.sign.links = links;
+    $('sendOut').innerHTML = links.map((l, i) => `<div class="lrow"><span>${App.cloud.esc(l.name)}${l.password ? `<small class="rqaudit">Password: ${App.cloud.esc(l.password)}</small>` : '<small class="rqaudit">No password</small>'}</span><div>
+      <button class="pbtn" data-i="${i}" data-a="copy">Copy link</button>${l.password ? `<button class="pbtn" data-i="${i}" data-a="copy-password">Copy password</button>` : ''}${navigator.share ? `<button class="pbtn" data-i="${i}" data-a="share">Share</button>` : ''}<button class="pbtn" data-i="${i}" data-a="mail">Email</button></div></div>`).join('');
+    if (disabled) $('sendOut').querySelectorAll('button').forEach(button => { button.disabled = true; });
+  },
+  markLinksDirty() {
+    if (!this.pending) return;
+    this.pending.dirty = true;
+    $('sendOut').querySelectorAll('button').forEach(button => { button.disabled = true; });
+    if ($('sendMsg').dataset.passwordError !== 'true') $('sendMsg').textContent = 'Details or document changed. Regenerate the links before sending or copying them.';
   },
   moveInlineTools(docked) {
     const context = $('ctx'), fontbar = $('fontbar');
@@ -127,20 +139,40 @@ App.sign = {
     const boxes = this.all().filter(([, a]) => !a.img);
     if (!boxes.length) return App.settings.toast('Add signature or initial boxes first.');
     const nos = [...new Set(boxes.map(([, a]) => a.signer || 1))].sort();
-    $('sendRows').innerHTML = nos.map(no => `<section class="signer-card">
+    const previous = this.pending, esc = App.cloud.esc;
+    if (previous && (previous.documentName !== App.name || previous.documentBytes !== App.bytes || previous.revision !== App.editRevision)) previous.dirty = true;
+    $('sendRows').innerHTML = nos.map(no => {
+      const saved = previous && previous.signers.find(s => s.no === no);
+      return `<section class="signer-card">
       <div class="signer-heading"><span class="signer-dot" style="background:${this.signerColors[no - 1]}"></span><b>Signer ${no}</b></div>
       <div class="signer-fields">
-        <label>Name<input type="text" data-no="${no}" data-f="name" placeholder="Full name" autocomplete="off"></label>
-        <label>Email <span>(optional)</span><input type="email" data-no="${no}" data-f="email" placeholder="name@example.com" autocomplete="off"></label>
-        <label class="signer-password">Signing password <span>optional</span><span class="signer-password-control"><input type="text" data-no="${no}" data-f="password" placeholder="Leave empty for no password" autocomplete="new-password" autocapitalize="characters" spellcheck="false"><button type="button" class="pbtn" data-generate="${no}">Generate</button></span><small>Use 4–32 letters or numbers; spaces and dashes are ignored. A password is never needed to open the signed document.</small></label>
+        <label>Name<input type="text" data-no="${no}" data-f="name" value="${esc(saved ? saved.name : '')}" placeholder="Full name" autocomplete="off"></label>
+        <label>Email <span>(optional)</span><input type="email" data-no="${no}" data-f="email" value="${esc(saved ? saved.email : '')}" placeholder="name@example.com" autocomplete="off"></label>
+        <label class="signer-password">Signing password <span>optional</span><span class="signer-password-control"><input type="text" data-no="${no}" data-f="password" value="${esc(saved ? saved.password : '')}" placeholder="Leave empty for no password" autocomplete="new-password" autocapitalize="characters" spellcheck="false"><button type="button" class="pbtn" data-generate="${no}">Generate</button></span><small>Use 4–32 letters or numbers; spaces and dashes are ignored. A password is never needed to open the signed document.</small></label>
       </div>
-    </section>`).join('');
+    </section>`;
+    }).join('');
     this.generating = false;
-    $('sendOut').innerHTML = ''; $('sendMsg').textContent = ''; $('sendMsg').classList.remove('error'); delete $('sendMsg').dataset.passwordError;
-    $('sendCopyOk').checked = false; $('sendExpiry').value = '14'; $('sendCopyRow').hidden = false; $('sendGo').hidden = false; $('sendGo').disabled = false;
+    $('sendMsg').textContent = ''; $('sendMsg').classList.remove('error'); delete $('sendMsg').dataset.passwordError;
+    $('sendCopyOk').checked = previous ? previous.copyAllowed : false;
+    $('sendExpiry').value = String(previous ? previous.expiryDays : 14);
+    $('sendCopyRow').hidden = false; $('sendGo').hidden = false; $('sendGo').disabled = false;
+    $('sendGo').textContent = previous ? 'Regenerate links' : 'Create links';
+    if (previous) {
+      this.renderLinks(previous.links, previous.dirty);
+      $('sendMsg').textContent = previous.dirty
+        ? 'Details or document changed. Regenerate the links before sending or copying them.'
+        : 'Links are ready. If you change the document or signer details before emailing, regenerate links first.';
+    } else {
+      this.links = [];
+      $('sendOut').innerHTML = '';
+    }
     $('sendDlg').showModal();
+    this.validatePasswords();
   },
   async go() {
+    const replacing = this.pending;
+    if (replacing && !confirm('Regenerating will invalidate the links you already created. If you have emailed any of them, you will need to send the replacements. Continue?')) return;
     if (!this.validatePasswords()) {
       const input = [...$('sendRows').querySelectorAll('[data-f=password]')].find(field => this.passwordProblem(field.value));
       if (input) input.focus();
@@ -148,14 +180,32 @@ App.sign = {
     }
     const nos = [...new Set(this.all().filter(([, a]) => !a.img).map(([, a]) => a.signer || 1))].sort();
     const signers = nos.map(no => ({ no, name: document.querySelector(`[data-no="${no}"][data-f=name]`).value.trim() || 'Signer ' + no, email: document.querySelector(`[data-no="${no}"][data-f=email]`).value.trim(), password: CodeLock.norm(document.querySelector(`[data-no="${no}"][data-f=password]`).value) }));
+    const expiryDays = +$('sendExpiry').value, copyAllowed = $('sendCopyOk').checked;
     this.generating = true;
     $('sendGo').disabled = true; $('sendMsg').classList.remove('error'); delete $('sendMsg').dataset.passwordError; $('sendMsg').textContent = 'Creating links…';
     try {
-      const links = await App.cloud.createRequest({ name: App.name, signers, boxes: this.all().filter(([, a]) => !a.img), copyAllowed: $('sendCopyOk').checked, expiryDays: +$('sendExpiry').value });
-      $('sendMsg').textContent = `Links work once and expire in ${links[0].expiryDays} days. Email a signer to send the link${links.some(l => l.password) ? ' and, when set, a separate password email' : ''}.`; $('sendGo').hidden = true; $('sendCopyRow').hidden = true;
-      $('sendOut').innerHTML = links.map((l, i) => `<div class="lrow"><span>${App.cloud.esc(l.name)}${l.password ? `<small class="rqaudit">Password: ${App.cloud.esc(l.password)}</small>` : '<small class="rqaudit">No password</small>'}</span><div>
-        <button class="pbtn" data-i="${i}" data-a="copy">Copy link</button>${l.password ? `<button class="pbtn" data-i="${i}" data-a="copy-password">Copy password</button>` : ''}${navigator.share ? `<button class="pbtn" data-i="${i}" data-a="share">Share</button>` : ''}<button class="pbtn" data-i="${i}" data-a="mail">Email</button></div></div>`).join('');
-      this.links = links;
+      const links = await App.cloud.createRequest({ name: App.name, signers, boxes: this.all().filter(([, a]) => !a.img), copyAllowed, expiryDays });
+      const next = { links, signers, expiryDays, copyAllowed, documentName: App.name, documentBytes: App.bytes, revision: App.editRevision, dirty: false, unretired: [] };
+      const oldLinks = replacing ? [...(replacing.unretired || []), ...replacing.links] : [];
+      if (oldLinks.length) {
+        try { await App.cloud.retireGeneratedLinks(oldLinks); }
+        catch (e) {
+          next.unretired = oldLinks;
+          this.pending = next;
+          this.renderLinks(links);
+          $('sendGo').textContent = 'Regenerate links';
+          $('sendGo').hidden = false;
+          $('sendGo').disabled = false;
+          $('sendMsg').textContent = 'New links were created, but the previous links may still work: ' + e.message;
+          return;
+        }
+      }
+      this.pending = next;
+      this.renderLinks(links);
+      $('sendMsg').textContent = `Links are ready and expire in ${links[0].expiryDays} days. If you change the document or signer details before emailing, regenerate links first.`;
+      $('sendGo').textContent = 'Regenerate links';
+      $('sendGo').hidden = false;
+      $('sendCopyRow').hidden = false;
     } catch (e) { $('sendMsg').textContent = e.message === 'cancelled' ? 'Sign in to send.' : e.message; $('sendMsg').classList.add('error'); $('sendGo').disabled = false; }
     finally { this.generating = false; }
   }
@@ -174,7 +224,10 @@ $('sendRows').onclick = e => {
 };
 $('sendRows').addEventListener('input', e => {
   if (e.target.matches('[data-f=password]')) App.sign.validatePasswords();
+  if (e.target.matches('[data-f=name],[data-f=email],[data-f=password]')) App.sign.markLinksDirty();
 });
+$('sendExpiry').onchange = () => App.sign.markLinksDirty();
+$('sendCopyOk').onchange = () => App.sign.markLinksDirty();
 $('sendOut').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
   const l = App.sign.links[+b.dataset.i], text = `Please sign ${App.name}:`;

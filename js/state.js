@@ -3,7 +3,9 @@
 window.App = {
   tool: 'select',
   color: '#d92d20',
+  shapeWidth: 2,
   scale: 1.2,
+  editRevision: 0,
   pdf: null,
   bytes: null,
   name: 'document.pdf',
