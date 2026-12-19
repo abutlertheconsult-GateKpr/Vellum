@@ -1,10 +1,41 @@
 // Getting a document ready for signing: signature/initial/date boxes, finding "Signature ____" lines,
 // the "left to complete" counter, and the Send box.
 App.sign = {
-  currentSigner: 1, myName: '',
+  currentSigner: 1, myName: '', generating: false,
   signerColors: ['#d4b483', '#7cc4ff', '#9be38f', '#f29ec7'],
 
   all() { return Object.entries(App.annots).flatMap(([n, l]) => l.filter(a => a.type === 'sig').map(a => [+n, a])); },
+  passwordProblem(value) {
+    const password = String(value || '').replace(/[\s-]/g, '');
+    if (!password) return '';
+    if (password.length < 4) return `Too short: ${password.length} characters after spaces and dashes are ignored; use at least 4.`;
+    if (password.length > 32) return `Too long: ${password.length} characters after spaces and dashes are ignored; use 32 or fewer.`;
+    if (!/^[A-Za-z0-9]+$/.test(password)) return 'Use letters and numbers only; spaces and dashes are ignored.';
+    return '';
+  },
+  validatePasswords() {
+    const inputs = [...$('sendRows').querySelectorAll('[data-f=password]')];
+    const invalid = inputs.map(input => ({
+      input,
+      name: document.querySelector(`[data-no="${input.dataset.no}"][data-f=name]`).value.trim() || `Signer ${input.dataset.no}`,
+      problem: this.passwordProblem(input.value)
+    })).find(item => item.problem);
+    const message = $('sendMsg'), sendGo = $('sendGo');
+    if (invalid) {
+      message.textContent = `${invalid.name}: ${invalid.problem}`;
+      message.classList.add('error');
+      message.dataset.passwordError = 'true';
+      sendGo.disabled = true;
+      return false;
+    }
+    if (message.dataset.passwordError === 'true') {
+      message.textContent = '';
+      message.classList.remove('error');
+      delete message.dataset.passwordError;
+    }
+    if (!this.generating && !sendGo.hidden) sendGo.disabled = false;
+    return true;
+  },
   moveInlineTools(docked) {
     const context = $('ctx'), fontbar = $('fontbar');
     const target = $(docked ? 'signContextSegment' : 'float');
@@ -104,26 +135,29 @@ App.sign = {
         <label class="signer-password">Signing password <span>optional</span><span class="signer-password-control"><input type="text" data-no="${no}" data-f="password" placeholder="Leave empty for no password" autocomplete="new-password" autocapitalize="characters" spellcheck="false"><button type="button" class="pbtn" data-generate="${no}">Generate</button></span><small>Use 4–32 letters or numbers; spaces and dashes are ignored. A password is never needed to open the signed document.</small></label>
       </div>
     </section>`).join('');
-    $('sendOut').innerHTML = ''; $('sendMsg').textContent = ''; $('sendCopyOk').checked = false; $('sendExpiry').value = '14'; $('sendCopyRow').hidden = false; $('sendGo').hidden = false; $('sendGo').disabled = false;
+    this.generating = false;
+    $('sendOut').innerHTML = ''; $('sendMsg').textContent = ''; $('sendMsg').classList.remove('error'); delete $('sendMsg').dataset.passwordError;
+    $('sendCopyOk').checked = false; $('sendExpiry').value = '14'; $('sendCopyRow').hidden = false; $('sendGo').hidden = false; $('sendGo').disabled = false;
     $('sendDlg').showModal();
   },
   async go() {
-    const nos = [...new Set(this.all().filter(([, a]) => !a.img).map(([, a]) => a.signer || 1))].sort();
-    const signers = nos.map(no => ({ no, name: document.querySelector(`[data-no="${no}"][data-f=name]`).value.trim() || 'Signer ' + no, email: document.querySelector(`[data-no="${no}"][data-f=email]`).value.trim(), password: document.querySelector(`[data-no="${no}"][data-f=password]`).value }));
-    const invalid = signers.find(s => s.password && !CodeLock.valid(s.password));
-    if (invalid) {
-      $('sendMsg').textContent = `${invalid.name}: enter 4–32 letters or numbers, or clear the password field.`;
-      document.querySelector(`[data-no="${invalid.no}"][data-f=password]`).focus();
+    if (!this.validatePasswords()) {
+      const input = [...$('sendRows').querySelectorAll('[data-f=password]')].find(field => this.passwordProblem(field.value));
+      if (input) input.focus();
       return;
     }
-    $('sendGo').disabled = true; $('sendMsg').textContent = 'Creating links…';
+    const nos = [...new Set(this.all().filter(([, a]) => !a.img).map(([, a]) => a.signer || 1))].sort();
+    const signers = nos.map(no => ({ no, name: document.querySelector(`[data-no="${no}"][data-f=name]`).value.trim() || 'Signer ' + no, email: document.querySelector(`[data-no="${no}"][data-f=email]`).value.trim(), password: CodeLock.norm(document.querySelector(`[data-no="${no}"][data-f=password]`).value) }));
+    this.generating = true;
+    $('sendGo').disabled = true; $('sendMsg').classList.remove('error'); delete $('sendMsg').dataset.passwordError; $('sendMsg').textContent = 'Creating links…';
     try {
       const links = await App.cloud.createRequest({ name: App.name, signers, boxes: this.all().filter(([, a]) => !a.img), copyAllowed: $('sendCopyOk').checked, expiryDays: +$('sendExpiry').value });
       $('sendMsg').textContent = `Links work once and expire in ${links[0].expiryDays} days. Email a signer to send the link${links.some(l => l.password) ? ' and, when set, a separate password email' : ''}.`; $('sendGo').hidden = true; $('sendCopyRow').hidden = true;
       $('sendOut').innerHTML = links.map((l, i) => `<div class="lrow"><span>${App.cloud.esc(l.name)}${l.password ? `<small class="rqaudit">Password: ${App.cloud.esc(l.password)}</small>` : '<small class="rqaudit">No password</small>'}</span><div>
         <button class="pbtn" data-i="${i}" data-a="copy">Copy link</button>${l.password ? `<button class="pbtn" data-i="${i}" data-a="copy-password">Copy password</button>` : ''}${navigator.share ? `<button class="pbtn" data-i="${i}" data-a="share">Share</button>` : ''}<button class="pbtn" data-i="${i}" data-a="mail">Email</button></div></div>`).join('');
       this.links = links;
-    } catch (e) { $('sendMsg').textContent = e.message === 'cancelled' ? 'Sign in to send.' : e.message; $('sendGo').disabled = false; }
+    } catch (e) { $('sendMsg').textContent = e.message === 'cancelled' ? 'Sign in to send.' : e.message; $('sendMsg').classList.add('error'); $('sendGo').disabled = false; }
+    finally { this.generating = false; }
   }
 };
 $('sigFind').onclick = () => App.sign.detect();
@@ -136,7 +170,11 @@ $('sendClose').onclick = () => $('sendDlg').close();
 $('sendRows').onclick = e => {
   const b = e.target.closest('[data-generate]'); if (!b) return;
   document.querySelector(`[data-no="${b.dataset.generate}"][data-f=password]`).value = CodeLock.makeCode();
+  App.sign.validatePasswords();
 };
+$('sendRows').addEventListener('input', e => {
+  if (e.target.matches('[data-f=password]')) App.sign.validatePasswords();
+});
 $('sendOut').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
   const l = App.sign.links[+b.dataset.i], text = `Please sign ${App.name}:`;

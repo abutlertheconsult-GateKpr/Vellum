@@ -137,7 +137,70 @@ App.cloud = {
       openDraft(`Temporary signing password: ${l.docName}`, `Hi ${first},\n\nYour temporary signing password for “${l.docName}” is:\n\n${l.password}\n\nIt works only while the signing link is available and expires when the link expires.`);
     }
   },
-  linkInfo(l) { return { name: l.signerName, email: l.signerEmail, url: this.linkUrl(l.token), docName: l.docName, token: l.token, ownerEmail: l.ownerEmail, expiryDays: l.expiryDays || 14 }; },
+  linkInfo(l) { return { name: l.signerName, email: l.signerEmail, url: this.linkUrl(l.token), docName: l.docName, token: l.token, ownerEmail: l.ownerEmail, expiryDays: l.expiryDays || 14, locked: !!l.locked }; },
+
+  async regenerateLink(l, password = '') {
+    if (l.used) throw new Error('This signer has already signed; their link can’t be regenerated.');
+    if (l.locked && !CodeLock.valid(password)) throw new Error('Enter a password with 4–32 letters or numbers to regenerate this protected link.');
+    const u = await this.requireUser();
+    if (u.uid !== l.ownerUid) throw new Error('You can only regenerate links for your own requests.');
+    if (!l.reqId) throw new Error('The original request data is unavailable, so this link can’t be regenerated.');
+
+    const req = await this.db.collection('requests').doc(l.reqId).collection('chunks').get();
+    const parts = req.docs.map(d => d.data()).sort((a, b) => a.i - b.i).map(c => c.data);
+    if (!parts.length) throw new Error('The original document is unavailable, so this link can’t be regenerated.');
+    const bytes = this.fromB64(parts.join(''));
+    if (bytes.length > 6e6) throw new Error('This file is too large to send (limit about 6 MB).');
+
+    const expiryDays = [7, 14, 30].includes(Number(l.expiryDays)) ? Number(l.expiryDays) : 14;
+    const secured = password ? await CodeLock.encrypt(bytes, password) : { bytes, meta: null };
+    const b64 = this.toB64(secured.bytes), linkParts = [];
+    for (let i = 0; i < b64.length; i += this.CHUNK) linkParts.push(b64.slice(i, i + this.CHUNK));
+    const token = this.token(), db = this.db, oldRef = db.collection('links').doc(l.token), newRef = db.collection('links').doc(token);
+    const now = Date.now(), createdAt = firebase.firestore.Timestamp.fromMillis(now);
+    const expiresAt = firebase.firestore.Timestamp.fromMillis(now + expiryDays * 864e5);
+    const renewed = {
+      ownerUid: u.uid, ownerEmail: l.ownerEmail || u.email, reqId: l.reqId, docName: l.docName,
+      signerNo: l.signerNo, signerName: l.signerName, signerEmail: l.signerEmail,
+      boxes: l.boxes || [], chunks: linkParts.length, locked: !!password, enc: secured.meta,
+      copyAllowed: !!l.copyAllowed, used: false, createdAt,
+      expiryDays, expiresAt
+    };
+
+    await newRef.set(renewed);
+    try {
+      await Promise.all(linkParts.map((data, i) => newRef.collection('chunks').doc(String(i)).set({ i, data })));
+    } catch (error) {
+      try {
+        const cleanup = db.batch();
+        linkParts.forEach((_, i) => cleanup.delete(newRef.collection('chunks').doc(String(i))));
+        cleanup.delete(newRef);
+        await cleanup.commit();
+      } catch (cleanupError) {
+        throw new Error(`The new link could not be completed (${error.message}); cleanup also failed (${cleanupError.message}).`);
+      }
+      throw error;
+    }
+
+    try {
+      const cleanup = db.batch();
+      for (let i = 0; i < (l.chunks || 0); i++) cleanup.delete(oldRef.collection('chunks').doc(String(i)));
+      cleanup.delete(oldRef);
+      await cleanup.commit();
+    } catch (error) {
+      try {
+        const rollback = db.batch();
+        linkParts.forEach((_, i) => rollback.delete(newRef.collection('chunks').doc(String(i))));
+        rollback.delete(newRef);
+        await rollback.commit();
+      } catch (rollbackError) {
+        throw new Error(`Could not retire the old link (${error.message}); the replacement may still be active (${rollbackError.message}).`);
+      }
+      throw new Error(`Could not retire the old link: ${error.message}`);
+    }
+
+    return { ...renewed, name: l.signerName, email: l.signerEmail, token, url: this.linkUrl(token), password };
+  },
 
   // The requests list
   async list() {
@@ -154,16 +217,17 @@ App.cloud = {
     const by = {}; all.forEach(l => (by[l.reqId] = by[l.reqId] || []).push(l));
     const ms = l => (l.createdAt && l.createdAt.toMillis ? l.createdAt.toMillis() : 0);
     const reqs = Object.values(by).map(ls => ls.sort((a, b) => a.signerNo - b.signerNo)).sort((a, b) => ms(b[0]) - ms(a[0]));
-    const E = this.esc, tot = (ls, k, used) => ls.filter(l => !used || l.used).reduce((n, l) => n + l.boxes.filter(b => b.kind === k).length, 0);
+    const E = this.esc, expired = l => l.expiresAt && typeof l.expiresAt.toMillis === 'function' && l.expiresAt.toMillis() < Date.now();
+    const tot = (ls, k, used) => ls.filter(l => !used || l.used).reduce((n, l) => n + l.boxes.filter(b => b.kind === k).length, 0);
     this.reqs = by;
     $('spBody').innerHTML = (reqs.length ? reqs.map(ls => {
       const nd = ls.filter(l => l.used).length, every = nd === ls.length, wants = ls.filter(l => l.result && l.result.wantsCopy).length, sent = ls.some(l => l.copySentAt);
       const copyLine = !ls[0].copyAllowed ? '' : sent ? 'Signed copies sent ✓' : wants ? `${wants} asked for a signed copy` : 'Signed copies allowed · nobody has asked yet';
       const date = v => v && typeof v.toDate === 'function' ? v.toDate().toLocaleString() : '—';
       return `<div class="rq" data-req="${ls[0].reqId}"><div class="rqh"><b>${E(ls[0].docName)}</b><span>${nd} of ${ls.length} signed</span></div>
-        <div class="rqs">Sent ${E(date(ls[0].createdAt))} · Expires ${E(date(ls[0].expiresAt))}</div>
+        <div class="rqs">Sent ${E(date(ls[0].createdAt))}</div>
         <div class="rqs">${tot(ls, 'signature', 1)}/${tot(ls, 'signature')} signatures · ${tot(ls, 'initials', 1)}/${tot(ls, 'initials')} initials${copyLine ? '<br>' + copyLine : ''}</div>
-        ${ls.map(l => `<div class="rqrow"><span><b>${E(l.signerName || 'Signer ' + l.signerNo)}</b><small class="rqaudit">Sent ${E(date(l.createdAt))}${l.openedAt ? ' · Opened ' + E(date(l.openedAt)) : ''}</small></span><em class="${l.used ? 'ok' : ''}">${l.used && l.signedAt ? 'Signed ' + E(date(l.signedAt)) : l.openedAt ? 'Opened · waiting' : 'Waiting'}</em>${l.used ? '' : `<button class="pbtn" data-act="copy" data-t="${l.token}">Copy link</button><button class="pbtn" data-act="remind" data-t="${l.token}">Remind</button>`}</div>`).join('')}
+        ${ls.map(l => `<div class="rqrow"><span><b>${E(l.signerName || 'Signer ' + l.signerNo)}</b><small class="rqaudit">Sent ${E(date(l.createdAt))} · Expires ${E(date(l.expiresAt))}${l.openedAt ? ' · Opened ' + E(date(l.openedAt)) : ''}</small></span><em class="${l.used ? 'ok' : ''}">${l.used && l.signedAt ? 'Signed ' + E(date(l.signedAt)) : expired(l) ? 'Expired' : l.openedAt ? 'Opened · waiting' : 'Waiting'}</em>${l.used ? '' : `<button class="pbtn" data-act="copy" data-t="${l.token}">Copy link</button><button class="pbtn" data-act="regenerate" data-t="${l.token}">Regenerate</button>`}</div>`).join('')}
         <div class="rqf"><button class="pbtn gold" data-act="open" ${nd ? '' : 'disabled'}>Open${every ? '' : ' (partial)'}</button><button class="pbtn" data-act="dl" ${nd ? '' : 'disabled'}>Download PDF + record</button>${ls[0].copyAllowed && every && wants && !sent ? '<button class="pbtn gold" data-act="copies">Send signed copies</button>' : ''}<button class="pbtn del" data-act="rm">Delete</button></div></div>`;
     }).join('') : '<p class="spmsg">No requests yet. Tap “New request”.</p>') +
       `<p class="spmsg">Signed in as ${E(this.auth.currentUser.email)} · <button class="linkbtn" id="spOut">Sign out</button></p>`;
@@ -251,7 +315,22 @@ $('spBody').onclick = async e => {
   const card = b.closest('.rq'), reqId = card && card.dataset.req, ls = reqId && C.reqs[reqId], act = b.dataset.act;
   try {
     if (act === 'copy') { const url = C.linkUrl(b.dataset.t); try { await navigator.clipboard.writeText(url); App.settings.toast('Link copied.'); } catch (x) { prompt('Copy this link:', url); } }
-    else if (act === 'remind') C.composeEmail(C.linkInfo(ls.find(l => l.token === b.dataset.t)));
+    else if (act === 'regenerate') {
+      const old = ls.find(l => l.token === b.dataset.t);
+      if (!old) throw new Error('This link is no longer available. Refresh the request list and try again.');
+      let password = '';
+      if (old.locked) {
+        const remembered = (App.sign.links || []).find(l => l.token === old.token);
+        password = prompt('This link is password-protected. Enter a new 4–32 character password, or re-enter the previous password to keep it. The signer will receive it in a separate email.', remembered && remembered.password || '');
+        if (password === null) return;
+        if (!CodeLock.valid(password)) return App.settings.toast('Use 4–32 letters or numbers. Spaces and dashes are ignored.');
+      }
+      const replacement = await C.regenerateLink(old, password);
+      const all = Object.values(C.reqs).flat().map(l => l.token === old.token ? replacement : l);
+      C.render(all);
+      App.sign.links = (App.sign.links || []).filter(l => l.token !== old.token).concat(replacement);
+      C.composeEmail(replacement);
+    }
     else if (act === 'mail') C.composeEmail(C.linkInfo(ls.find(l => l.token === b.dataset.t)));
     else if (act === 'open') { App.settings.toast('Building the signed PDF…'); await C.openInEditor(await C.compose(reqId, ls), ls[0].docName.replace(/\.pdf$/i, '') + '-signed.pdf'); }
     else if (act === 'dl') { App.settings.toast('Building the signed PDF…'); App.settings.offer(await C.compose(reqId, ls), ls[0].docName.replace(/\.pdf$/i, '') + '-signed.pdf'); }
